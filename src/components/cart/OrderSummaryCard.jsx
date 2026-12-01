@@ -120,7 +120,9 @@ function OrderSummaryCard({
             tone="success"
           />
         ) : null}
-        <SummaryRow label="Platform fee" value={currencyFormatter.format(pricing.platformFee)} tone="muted" />
+        {pricing.platformFee > 0 ? (
+          <SummaryRow label="Platform fee" value={currencyFormatter.format(pricing.platformFee)} tone="muted" />
+        ) : null}
         <SummaryRow label="Tax" value={currencyFormatter.format(pricing.tax)} tone="muted" />
         <SummaryRow
           label="Shipping"

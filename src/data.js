@@ -59,58 +59,72 @@ export const homepageBanner = {
 export const heroMedia = {
   videoSrc: "/videos/hero.mp4",
   poster: optimizeImage(stockImages.hero, 1800, 1100),
+  // Phones get a still instead of the video; a smaller crop keeps it light.
+  posterSmall: optimizeImage(stockImages.hero, 800, 900),
   dividerSrc: "",
 };
 
+// The homepage category grid: six tiles, 3 × 2, the highest-value
+// categories first (wedding cards, then schools). Banners has one product,
+// so it's reached from the menu and the occasion row instead of a tile.
 export const categories = [
+  {
+    id: "invitations",
+    title: "Wedding Cards",
+    titleHi: "शादी कार्ड",
+    description: "Wedding and event invitations in every style, printed with your names and wording.",
+    image: optimizeImage(stockImages.invitations, 900, 700),
+    searchCategory: "Invitations",
+  },
+  {
+    id: "institutions",
+    title: "Schools & Colleges",
+    titleHi: "स्कूल और कॉलेज",
+    description: "ID cards, registers, diaries, certificates and exam supplies.",
+    image: "/images/catalog/student-id-cards.jpg",
+    to: "/institutions",
+  },
   {
     id: "cards",
     title: "Visiting Cards",
-    description: "Premium business cards with matte, foil, and soft-touch finishes.",
+    titleHi: "विज़िटिंग कार्ड",
+    description: "Matte, foil, kraft and soft-touch business cards.",
     image: optimizeImage(stockImages.businessCards, 900, 700),
-    productId: "classic-card",
     searchCategory: "Visiting Cards",
   },
   {
     id: "packaging",
     title: "Labels & Packaging",
-    description: "Boxes, sleeves, labels, and inserts for modern product presentation.",
+    titleHi: "लेबल और पैकेजिंग",
+    description: "Boxes, sleeves, labels, tags and carry bags.",
     image: optimizeImage(stockImages.packaging, 900, 700),
-    productId: "mailer-box",
     searchCategory: "Labels & Packaging",
   },
   {
     id: "merch",
-    title: "Clothing & Merchandise",
-    description: "T-shirts, mugs, and branded gifts with print-ready customization.",
+    title: "T-Shirts & Merchandise",
+    titleHi: "टी-शर्ट और गिफ्ट",
+    description: "T-shirts, caps, bottles and branded gifts.",
     image: optimizeImage(stockImages.tshirt, 900, 700),
-    productId: "logo-tee",
     searchCategory: "Clothing & Merchandise",
   },
   {
     id: "photo-gifts",
     title: "Photo Gifts",
-    description: "Personalized mugs and keepsakes for gifting, events, and office branding.",
+    titleHi: "फोटो गिफ्ट",
+    description: "Personalised mugs, frames and keepsakes.",
     image: optimizeImage(stockImages.mug, 900, 700),
-    productId: "photo-mug",
     searchCategory: "Photo Gifts",
   },
-  {
-    id: "invitations",
-    title: "Invitations",
-    description: "Elegant wedding and event invitations with layered cards and envelopes.",
-    image: optimizeImage(stockImages.invitations, 900, 700),
-    productId: "wedding-suite",
-    searchCategory: "Invitations",
-  },
-  {
-    id: "banners",
-    title: "Banners",
-    description: "Large-format storefront and event banners designed for high visibility.",
-    image: optimizeImage(stockImages.banner, 900, 700),
-    productId: "storefront-banner",
-    searchCategory: "Banners",
-  },
+];
+
+// "Shop by occasion" on the homepage: where each occasion's print lives.
+export const occasions = [
+  { id: "wedding", title: "Wedding", titleHi: "शादी", to: "/products?category=Invitations" },
+  { id: "school", title: "School & College", titleHi: "स्कूल", to: "/institutions" },
+  { id: "shop-opening", title: "New Shop Opening", titleHi: "दुकान उद्घाटन", to: "/products?category=Banners" },
+  { id: "festivals", title: "Diwali & Festivals", titleHi: "दिवाली और त्योहार", to: "/products?category=Photo%20Gifts" },
+  { id: "corporate", title: "Corporate", titleHi: "कॉर्पोरेट", to: "/products?category=Clothing%20%26%20Merchandise" },
 ];
 
 // The one list of shop categories, with the names customers see. `category`
@@ -163,6 +177,14 @@ export const subCategories = [
     category: "Wedding Cards",
     parent: "Invitations",
     description: "Wedding invitation designs in every style, printed in your colours and wording.",
+  },
+  {
+    // Registers and notebooks are filed under Institutions, so the products
+    // page no longer shows a "Stationery" filter the menu doesn't have.
+    label: "Stationery",
+    category: "Stationery",
+    parent: "Institutional Supplies",
+    description: "Registers, notebooks and office stationery.",
   },
 ];
 
@@ -342,11 +364,12 @@ export const products = [
   },
 ];
 
+// Plain facts customers can hold us to, in place of slogans.
 export const trustHighlights = [
-  { title: "Fast production", detail: "Turnaround options for urgent launches and event print runs." },
-  { title: "Design assistance", detail: "Start from templates, upload your file, or hand work to a designer." },
-  { title: "Business-ready quantities", detail: "From short runs to larger office and campaign orders." },
-  { title: "Consistent support", detail: "Clear help paths for quotes, artwork checks, and repeat orders." },
+  { title: "Free design help", detail: "No file? WhatsApp us your text and photo and we design it." },
+  { title: "Proof before printing", detail: "Wedding cards get a free WhatsApp proof; every file is checked." },
+  { title: "Cash on delivery", detail: "Or pay by UPI, card or netbanking." },
+  { title: "Free pickup in Purnia", detail: "Collect from our shop at Manjhili Chowk." },
 ];
 
 export const businessEssentials = [

@@ -1,4 +1,5 @@
 import { getPersonalPhoto } from "./personalPhotos";
+import { formatCardDetails, getCardDetails } from "./cardDetails";
 
 /**
  * Builds a FormData payload for the order-create endpoints from the current
@@ -9,6 +10,7 @@ export function buildOrderFormData({
   email,
   paymentMethod,
   shipping,
+  deliveryMethod = "delivery",
   customInstructions,
   cartItems,
   designFile,
@@ -30,6 +32,7 @@ export function buildOrderFormData({
   formData.append("paymentMethod", paymentMethod);
   formData.append("shippingCharge", String(shipping));
   formData.append("customInstructions", customInstructions);
+  formData.append("deliveryMethod", deliveryMethod === "pickup" ? "pickup" : "delivery");
   // name/unitPrice are sent only as an optional display hint — the server
   // (server/controllers/orderController.js#createOrder) resolves the real
   // price and stock from the live Product record and ignores both fields.
@@ -41,7 +44,10 @@ export function buildOrderFormData({
         name: item.name,
         quantity: item.quantity,
         unitPrice: item.price,
-        customizationText: item.customizationText || "",
+        // Options chosen in the studio, plus the wording for a wedding card.
+        customizationText: [item.customizationText, formatCardDetails(getCardDetails(item.id))]
+          .filter(Boolean)
+          .join(" · "),
         // The customer's uploaded photo for a personalised product.
         photoId: getPersonalPhoto(item.id)?.id || "",
       })),

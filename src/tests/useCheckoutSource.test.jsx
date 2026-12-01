@@ -106,9 +106,9 @@ describe("useCheckoutSource", () => {
 
     await waitFor(() => expect(screen.getByTestId("source").textContent).toBe("buynow"));
 
-    // 79 x 2 = 158 subtotal, + 15 platform + 5% tax + 120 shipping = 300.9.
+    // 79 x 2 = 158 subtotal, + 5% tax + 120 shipping = 285.9 (no platform fee).
     // Crucially NOT the cart's 999.
-    await waitFor(() => expect(Number(screen.getByTestId("total").textContent)).toBeCloseTo(300.9, 2));
+    await waitFor(() => expect(Number(screen.getByTestId("total").textContent)).toBeCloseTo(285.9, 2));
   });
 
   it("completing a Buy Now clears the session and leaves the cart alone", async () => {

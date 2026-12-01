@@ -90,7 +90,9 @@ export const totalsBlock = (order) => {
     order.discountTotal > 0 ? [`Discount${order.couponCode ? ` (${order.couponCode})` : ""}`, -order.discountTotal] : null,
     order.platformFee > 0 ? ["Platform fee", order.platformFee] : null,
     order.taxAmount > 0 ? ["Tax", order.taxAmount] : null,
-    ["Shipping", order.shippingCharge > 0 ? formatMoney(order.shippingCharge) : "Free"],
+    order.deliveryMethod === "pickup"
+      ? ["Pickup from our shop", "Free"]
+      : ["Shipping", order.shippingCharge > 0 ? formatMoney(order.shippingCharge) : "Free"],
   ].filter(Boolean);
   const html = rows
     .map(

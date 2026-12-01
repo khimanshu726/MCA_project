@@ -11,6 +11,7 @@ import { useWishlist } from "../hooks/useWishlist";
 import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
 import Toast from "../components/ui/Toast";
+import { productPath } from "../utils/productPath";
 
 function WishlistItemCard({ item, onMoveToCart, onRemove }) {
   const { product, isMissing, isOutOfStock } = item;
@@ -28,7 +29,7 @@ function WishlistItemCard({ item, onMoveToCart, onRemove }) {
 
   return (
     <Card className="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <Link to={`/products/${product.id}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-ink-50">
+      <Link to={productPath(product)} className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-ink-50">
         <ResponsiveImage src={product.images?.[0]} alt={product.name} aspectClassName="ratio-square" width={96} />
       </Link>
 
@@ -36,7 +37,7 @@ function WishlistItemCard({ item, onMoveToCart, onRemove }) {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">{product.category}</p>
-            <Link to={`/products/${product.id}`} className="font-display text-lg text-ink-900 hover:text-brand-600">
+            <Link to={productPath(product)} className="font-display text-lg text-ink-900 hover:text-brand-600">
               {product.name}
             </Link>
           </div>

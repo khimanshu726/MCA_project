@@ -8,6 +8,7 @@ import QuantitySelector from "../ui/QuantitySelector";
 import { getNextTier } from "../../utils/tierPricing";
 import { getQuantityStep } from "../../utils/productAvailability";
 import { formatLeadTime } from "../../utils/leadTime";
+import { productPath } from "../../utils/productPath";
 
 function CartItemCard({
   item,
@@ -81,7 +82,7 @@ function CartItemCard({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">{product.category}</p>
-            <Link to={`/products/${product.id}`} className="font-display text-lg text-ink-900 hover:text-brand-600">
+            <Link to={productPath(product)} className="font-display text-lg text-ink-900 hover:text-brand-600">
               {product.name}
             </Link>
           </div>

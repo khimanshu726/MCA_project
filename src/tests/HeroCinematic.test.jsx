@@ -14,7 +14,7 @@ describe("HeroCinematic", () => {
   it("renders the headline and both CTAs pointing at the catalog and customizer", () => {
     renderHero();
 
-    expect(screen.getByRole("heading", { name: /launch-ready from the first click/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Purnia.s printing press/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /shop all products/i })).toHaveAttribute("href", "/products");
     expect(screen.getByRole("link", { name: /start customizing/i })).toHaveAttribute("href", "/customize");
   });

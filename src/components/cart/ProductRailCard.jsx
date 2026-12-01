@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import ResponsiveImage from "../ResponsiveImage";
 import AddToCartButton from "../AddToCartButton";
 import { currencyFormatter } from "../ui/PriceDisplay";
+import { productPath } from "../../utils/productPath";
 
 /**
  * Compact product tile for the cart recommendation rails (Amazon "also bought"
@@ -12,7 +13,7 @@ import { currencyFormatter } from "../ui/PriceDisplay";
 function ProductRailCard({ product }) {
   return (
     <div className="w-[170px] shrink-0 snap-start sm:w-[190px]">
-      <Link to={`/products/${product.id}`} className="group block">
+      <Link to={productPath(product)} className="group block">
         <div className="overflow-hidden rounded-xl border border-ink-100 bg-white">
           <ResponsiveImage
             src={product.images?.[0]}

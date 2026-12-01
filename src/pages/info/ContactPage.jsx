@@ -46,6 +46,21 @@ function ContactPage() {
         <Clock size={15} aria-hidden="true" /> Open {BUSINESS.hoursDisplay}
       </p>
 
+      {/* The shop on a map. Google's keyless embed by address; loaded lazily
+          so it costs nothing until it scrolls into view. */}
+      <div className="contact-map">
+        <iframe
+          title={`Map: ${BUSINESS.addressDisplay}`}
+          src={`https://maps.google.com/maps?q=${encodeURIComponent(BUSINESS.addressDisplay)}&z=16&output=embed`}
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          allowFullScreen
+        />
+        <a href={BUSINESS.googleMapsUrl} target="_blank" rel="noopener noreferrer">
+          Open in Google Maps for directions
+        </a>
+      </div>
+
       <h2 id="bulk">Bulk orders</h2>
       <p>
         Printing for a wedding, an event, your business or a school? Prices already drop at higher quantities on each

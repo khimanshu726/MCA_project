@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Star, Sparkles, Truck, ShieldCheck, Palette } from "lucide-react";
+import { Star, Palette, BadgeCheck, Banknote, Store, Heart, GraduationCap, Megaphone, Sparkles, Briefcase } from "lucide-react";
 import Seo, { SITE_URL } from "../components/Seo";
 import HeroCinematic from "../components/HeroCinematic";
 import HeroDivider from "../components/HeroDivider";
@@ -54,9 +54,10 @@ const buildStoreJsonLd = () => {
     ...(sameAs.length ? { sameAs } : {}),
   };
 };
-import { categories, trustHighlights } from "../data";
+import { categories, occasions, trustHighlights } from "../data";
 
-const trustIcons = [Sparkles, Truck, ShieldCheck, Palette];
+const trustIcons = [Palette, BadgeCheck, Banknote, Store];
+const occasionIcons = { wedding: Heart, school: GraduationCap, "shop-opening": Megaphone, festivals: Sparkles, corporate: Briefcase };
 
 function HomePage() {
   const { data, isLoading, refetch, isFetching } = useProducts({ featured: true, limit: 4 });
@@ -115,13 +116,42 @@ function HomePage() {
         })}
       </section>
 
+      <section className="section-panel occasion-panel" aria-labelledby="occasion-heading">
+        <div className="section-heading">
+          <h2 id="occasion-heading">
+            Shop by occasion <span className="heading-hindi" lang="hi">· मौके के हिसाब से</span>
+          </h2>
+        </div>
+        <ul className="occasion-row">
+          {occasions.map((occasion) => {
+            const Icon = occasionIcons[occasion.id] || Sparkles;
+            return (
+              <li key={occasion.id}>
+                <Link className="occasion-chip" to={occasion.to}>
+                  <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
+                  <span className="occasion-title">{occasion.title}</span>
+                  <span className="occasion-hindi" lang="hi">
+                    {occasion.titleHi}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
       {/* Category browsing + the "what we print" intro, merged into one section
           (they previously duplicated the same categories). Keeps the visual grid
           and the SEO-targeted "printing press in Purnia" copy. */}
       <section className="section-panel">
         <div className="section-heading">
-          <p className="eyebrow">What we print &amp; customize</p>
-          <h2>A printing press in Purnia for business, events, and institutions.</h2>
+          <p className="eyebrow">What we print</p>
+          <h2>
+            A printing press in Purnia for weddings, schools and business.{" "}
+            <span className="heading-hindi" lang="hi">
+              शादी, स्कूल और कारोबार की छपाई
+            </span>
+          </h2>
           <p className="section-copy">
             Elite Impressions is the online store of <strong>Bihar Press</strong>, a printing press in Purnia,
             Bihar. Order custom and personalized print online with pan-India shipping, local delivery in Purnia,
@@ -129,13 +159,14 @@ function HomePage() {
             exam supplies.
           </p>
         </div>
-        <div className="category-grid">
+        <div className="category-grid category-grid-6">
           {categories.map((category) => (
             <ImageCard
               key={category.id}
               imageSrc={category.image}
               imageAlt={category.title}
               title={category.title}
+              subtitle={category.titleHi}
               description={category.description}
               // A card labelled "Visiting Cards" under a "Shop by category"
               // heading has to open the category, not one product from inside
@@ -147,7 +178,7 @@ function HomePage() {
               //
               // `searchCategory` exists on this data for exactly this purpose
               // and matches the catalog's own category values.
-              to={`/products?category=${encodeURIComponent(category.searchCategory)}`}
+              to={category.to || `/products?category=${encodeURIComponent(category.searchCategory)}`}
             />
           ))}
         </div>
@@ -199,47 +230,17 @@ function HomePage() {
         )}
       </section>
 
-      <section className="section-panel">
+      {/* Hidden on phones, where the homepage ran to ~13 screens. */}
+      <section className="section-panel home-chess-panel">
         <div className="section-heading">
-          <p className="eyebrow">Everything, done well</p>
-          <h2>From first design to the final reprint.</h2>
+          <p className="eyebrow">How it works</p>
+          <h2>From your design to your door.</h2>
         </div>
         <FeatureChessSection />
       </section>
 
-      <section className="brand-story">
-        <div>
-          <p className="eyebrow">Why Elite Impressions</p>
-          <h2>Crafted for businesses that care about detail.</h2>
-          <p style={{ marginTop: "1rem", marginBottom: "1.75rem" }}>
-            We combine premium print execution with a cleaner digital ordering flow, so every
-            card, banner, invitation, and gift arrives ready to impress.
-          </p>
-          <Link className="primary-button" to="/products">
-            Browse the catalog
-          </Link>
-        </div>
-        <div className="brand-stats">
-          <div className="brand-stat">
-            <strong>12k+</strong>
-            <span>Orders shipped</span>
-          </div>
-          <div className="brand-stat">
-            <strong>
-              4.9<span style={{ fontSize: "0.5em", color: "var(--gold)" }}> *</span>
-            </strong>
-            <span>Customer rating</span>
-          </div>
-          <div className="brand-stat">
-            <strong>72h</strong>
-            <span>Rush turnaround</span>
-          </div>
-          <div className="brand-stat">
-            <strong>100%</strong>
-            <span>Reprint guarantee</span>
-          </div>
-        </div>
-      </section>
+      {/* The stats strip (orders shipped, rating, rush, reprint guarantee) was
+          removed: the facts in the strip near the top replace it. */}
 
       {/* Real reviews only. The invented testimonials that used to sit here were
           replaced with a link to genuine Google reviews for Bihar Press — honest

@@ -190,12 +190,15 @@ export const createOrder = async (req, res, next) => {
       };
     });
 
+    // Collected free from the shop at Manjhili Chowk: no shipping charge.
+    const isPickup = req.body.deliveryMethod === "pickup";
     const pricing = computeCartPricing(
       requestedLineItems.map((item) => {
         const product = productsById.get(item.productId);
         return { price: getUnitPrice(product, item.quantity), mrp: product.mrp, quantity: item.quantity };
       }),
       coupon,
+      { pickup: isPickup },
     );
 
     const totalQuantity = lineItems.reduce((total, item) => total + item.quantity, 0);
@@ -221,6 +224,7 @@ export const createOrder = async (req, res, next) => {
       quantity: totalQuantity,
       price: pricing.total,
       shippingCharge: pricing.shipping,
+      deliveryMethod: isPickup ? "pickup" : "delivery",
       subtotal: pricing.subtotal,
       discountTotal: pricing.discount,
       platformFee: pricing.platformFee,

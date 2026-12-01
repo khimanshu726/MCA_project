@@ -59,7 +59,8 @@ describe("GET /sitemap.xml", () => {
 
     const res = await request(app).get("/sitemap.xml").expect(200);
 
-    expect(res.text).toContain("https://eliteimpressions.co.in/products/live-card</loc>");
+    // Product pages are listed by their readable slug (from the name).
+    expect(res.text).toContain("https://eliteimpressions.co.in/products/test-product-live-card</loc>");
     expect(res.text).not.toContain("hidden-card");
   });
 });

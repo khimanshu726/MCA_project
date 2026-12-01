@@ -73,7 +73,8 @@ export async function generateInvoicePdf(order) {
 
   const totalsRows = [
     ["Subtotal", order.subtotal],
-    ["Platform fee", order.platformFee],
+    // Older orders carried a platform fee; new ones have none.
+    order.platformFee > 0 ? ["Platform fee", order.platformFee] : null,
     ["Tax", order.taxAmount],
     ["Shipping", order.shippingCharge],
     order.couponDiscount ? [`Coupon (${order.couponCode})`, -order.couponDiscount] : null,

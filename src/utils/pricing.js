@@ -10,8 +10,8 @@
  */
 import { computePricing } from "./pricingCore";
 
-const PRICING_DEFAULTS = {
-  platformFee: 15,
+export const PRICING_DEFAULTS = {
+  platformFee: 0,
   taxRate: 0.05,
   shippingFee: 120,
   freeShippingThreshold: 1000,
@@ -24,4 +24,20 @@ const PRICING_DEFAULTS = {
  */
 export function computeClientCartPricing(items = [], coupon = null) {
   return computePricing(items, coupon, PRICING_DEFAULTS);
+}
+
+/**
+ * The same totals when the customer collects the order from the shop: no
+ * shipping, and no "free shipping" counted as a saving. Mirrors the server's
+ * computePricing(..., { pickup: true }).
+ */
+export function asPickupPricing(pricing) {
+  if (!pricing) return pricing;
+  const waived = pricing.shipping === 0 && pricing.subtotal > 0 ? PRICING_DEFAULTS.shippingFee : 0;
+  return {
+    ...pricing,
+    shipping: 0,
+    total: Math.round((pricing.total - pricing.shipping) * 100) / 100,
+    savings: Math.max(0, Math.round((pricing.savings - waived) * 100) / 100),
+  };
 }

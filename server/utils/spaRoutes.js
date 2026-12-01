@@ -34,6 +34,8 @@ export const STOREFRONT_STATIC_PATHS = [
   "/faq",
   "/privacy",
   "/terms",
+  "/shipping",
+  "/refunds",
   "/cart",
   "/checkout",
   "/checkout/address",

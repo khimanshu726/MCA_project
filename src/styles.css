@@ -6,9 +6,10 @@
   /* Type */
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Fraunces", "Playfair Display", Georgia, serif;
-  /* Utility mono — used for eyebrows, specs, prices and labels so the catalog
-     reads like a pressroom spec sheet. System-mono stack, no webfont needed. */
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", "IBM Plex Mono", Menlo, Consolas, monospace;
+  /* Labels, eyebrows and prices once used a monospace font; three typefaces
+     (serif, sans, mono) read as mixed styles, so "mono" is now the same sans
+     as the body. The uppercase label styling stays. */
+  --font-mono: var(--font-sans);
 
   /* Neutral palette */
   --ink-950: #0e0f11;
@@ -963,16 +964,42 @@ h4 { font-size: 1rem; font-weight: 600; font-family: var(--font-sans); letter-sp
   .hero-cinematic { min-height: auto; }
   .hero-cinematic-inner { padding: 3.25rem var(--page-gutter); }
   .hero-cinematic-copy { max-width: none; }
-  /* No autoplaying video on small screens — the animated gradient carries it. */
+  /* No autoplaying video on small screens; a still photo instead. */
   .hero-video { display: none; }
+  .hero-cinematic .hero-poster { display: block; }
   .hero-scrim {
-    background: linear-gradient(0deg, rgba(250, 248, 244, 0.9), rgba(250, 248, 244, 0.5) 55%, rgba(250, 248, 244, 0.2));
+    /* Strong enough that the copy reads over the photo. */
+    background: rgba(250, 248, 244, 0.86);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-mesh { animation: none; }
   .hero-cinematic-copy > * { animation: none; }
   .hero-video { display: none; }
+  .hero-cinematic .hero-poster { display: block; }
+}
+/* The still hero photo: shown only where the video isn't (see above). */
+.hero-poster {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-cinematic-lead {
+  margin: 0.75rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.4vw, 1.85rem);
+  line-height: 1.25;
+  color: var(--ink-900);
+  max-width: 34ch;
+}
+.hero-cinematic-hindi {
+  margin: 0.6rem 0 0;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  color: var(--ink-700);
+  font-weight: 500;
 }
 
 /* ==========================================================================
@@ -1339,9 +1366,35 @@ h4 { font-size: 1rem; font-weight: 600; font-family: var(--font-sans); letter-sp
   z-index: 0;
   border-radius: inherit;
 }
-.product-card .card-actions-inline {
+.product-card .card-actions-inline,
+.product-card .product-card-footer > *,
+.product-card .product-card-name {
   position: relative;
   z-index: 1;
+}
+
+/* The simplified card (ProductCard.jsx): name, "from ₹18 each · min 100",
+   one button. */
+.product-card-name { color: inherit; }
+.product-card-name:hover { color: var(--accent-dark); }
+.product-card-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.card-content .product-card-price { margin: 0; color: var(--ink-600); font-size: 0.9rem; }
+.product-card-price strong { color: var(--ink-950); font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.product-card .status-pill { align-self: flex-start; }
+.product-card .product-card-footer { align-items: center; padding-top: 0.85rem; }
+.product-card .product-card-footer .mini-button { flex: 1; justify-content: center; }
+.product-badge-overlay {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  z-index: 2;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+@media (max-width: 520px) {
+  .product-grid .product-card-price { font-size: 0.8rem; }
+  .product-grid .product-card-price strong { font-size: 0.95rem; }
+  .product-grid .product-badge-overlay { display: inline-flex; font-size: 0.55rem; padding: 0.2rem 0.45rem; }
 }
 
 /* ==========================================================================
@@ -1408,6 +1461,63 @@ h4 { font-size: 1rem; font-weight: 600; font-family: var(--font-sans); letter-sp
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: clamp(1rem, 1.6vw, 1.5rem);
+}
+/* The homepage's six categories: 3 × 2 on wide screens, 2 × 3 on phones —
+   never a lone tile on its own row. */
+.category-grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 720px) {
+  .category-grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .category-grid-6 .card-content { padding: 0.75rem; gap: 0.2rem; }
+  .category-grid-6 .card-content h3 { font-size: 1rem; }
+  .category-grid-6 .card-content p:not(.image-card-hindi) { display: none; }
+}
+.card-content .image-card-hindi { margin: -0.3rem 0 0; color: var(--accent-dark); font-size: 0.85rem; font-weight: 500; }
+
+/* Hindi alongside an English heading, quieter than the heading itself. */
+.heading-hindi { color: var(--ink-500); font-weight: 400; font-size: 0.7em; white-space: nowrap; }
+
+/* "Shop by occasion": a row of large chips that scrolls sideways on phones. */
+.occasion-panel .section-heading { margin-bottom: 1rem; }
+.occasion-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.occasion-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-height: 100%;
+  padding: 1rem;
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-lg, 16px);
+  background: #fff;
+  color: var(--ink-900);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.occasion-chip:hover { border-color: var(--accent); transform: translateY(-2px); }
+.occasion-chip svg { color: var(--accent); margin-bottom: 0.35rem; }
+.occasion-title { font-weight: 600; font-size: 0.98rem; line-height: 1.25; }
+.occasion-hindi { font-size: 0.82rem; color: var(--ink-500); }
+@media (max-width: 900px) {
+  .occasion-row {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 0.25rem;
+    scrollbar-width: none;
+  }
+  .occasion-row li { flex: 0 0 9.5rem; scroll-snap-align: start; }
+}
+
+/* The "How it works" rows repeat what the rest of the page says; phones skip
+   them to keep the homepage short. */
+@media (max-width: 720px) {
+  .home-chess-panel { display: none; }
 }
 
 .product-grid {
@@ -1819,6 +1929,84 @@ h4 { font-size: 1rem; font-weight: 600; font-family: var(--font-sans); letter-sp
 }
 
 .detail-secondary-actions { margin: -0.25rem 0 0; }
+
+/* "₹18 × 100 = ₹1,800" under the quantity. */
+.detail-line-total {
+  margin: -0.35rem 0 0;
+  font-size: 0.92rem;
+  color: var(--ink-600);
+  font-variant-numeric: tabular-nums;
+}
+.detail-line-total strong { color: var(--ink-950); font-size: 1.05rem; }
+
+/* How customers can pay, right under Buy now. */
+.detail-pay-badges {
+  margin: -0.25rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.detail-pay-badges span {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  border: 1px solid var(--stroke);
+  font-size: 0.78rem;
+  color: var(--ink-700);
+}
+
+/* "Check delivery" by pincode. */
+.delivery-estimate { display: flex; flex-direction: column; gap: 0.45rem; margin: 0; }
+.delivery-estimate-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-800);
+}
+.delivery-estimate-row { display: flex; gap: 0.5rem; max-width: 22rem; }
+.delivery-estimate-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.95rem;
+  background: #fff;
+}
+.delivery-estimate-row input:focus { outline: 2px solid rgba(184, 70, 29, 0.25); border-color: var(--accent); }
+.delivery-estimate-row button {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--ink-900);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink-900);
+  font-weight: 600;
+  cursor: pointer;
+}
+.delivery-estimate-row button:hover { background: var(--ink-900); color: #fff; }
+.delivery-estimate-result { margin: 0; font-size: 0.88rem; line-height: 1.45; color: var(--ink-700); }
+.delivery-estimate-result:empty { display: none; }
+.delivery-estimate-result strong { color: var(--ink-950); }
+.delivery-estimate-error { color: var(--danger, #b3261e); }
+
+/* The proof promise on wedding and event cards. */
+.detail-proof {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.85rem 1rem;
+  border-radius: var(--r-lg, 14px);
+  background: #eef6f0;
+  color: var(--ink-700);
+}
+.detail-proof svg { color: #178f47; flex-shrink: 0; margin-top: 0.1rem; }
+.detail-proof p { margin: 0; font-size: 0.92rem; line-height: 1.45; color: var(--ink-700); }
+.detail-proof strong { color: var(--ink-950); }
 
 /* Three facts side by side, one row, rather than a tall stacked list. */
 .detail-trust {
@@ -4663,6 +4851,15 @@ textarea {
 .info-page-head { margin-bottom: 1.5rem; }
 .info-page-head h1 { margin: 0.2rem 0 0; font-family: var(--font-display); font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1.15; color: var(--heading); }
 .info-page-intro { margin: 0.6rem 0 0; max-width: 62ch; font-size: 1.05rem; line-height: 1.6; color: var(--ink-600); }
+.contact-map { margin: 1.25rem 0 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.contact-map iframe {
+  width: 100%;
+  height: clamp(240px, 40vw, 360px);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-lg, 16px);
+  background: var(--bg-soft);
+}
+.contact-map a { font-size: 0.9rem; font-weight: 600; color: var(--accent-dark); }
 .info-page-updated { margin: 0.5rem 0 0; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-500); }
 .info-page-body { color: var(--ink-700); font-size: 1rem; line-height: 1.7; }
 .info-page-body h2 { margin: 1.9rem 0 0.5rem; font-family: var(--font-display); font-size: 1.3rem; color: var(--heading); scroll-margin-top: calc(var(--header-h, 9.25rem) + 1rem); }

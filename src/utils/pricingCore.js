@@ -39,8 +39,9 @@ export const computeCouponDiscount = (coupon, subtotal) => {
  * @param {object|null} coupon An already-validated coupon ({ code, type, value, maxDiscount }).
  *   Validation (active/expiry/usage/minOrderValue) is the caller's job.
  * @param {PricingConfig} config
+ * @param {{ pickup?: boolean }} [options] pickup: collected free from the shop, so no shipping.
  */
-export const computePricing = (items = [], coupon = null, config) => {
+export const computePricing = (items = [], coupon = null, config, options = {}) => {
   const hasItems = items.length > 0;
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -55,10 +56,13 @@ export const computePricing = (items = [], coupon = null, config) => {
 
   const isFreeShippingCoupon = hasItems && coupon?.type === "free_shipping";
   const qualifiesForFreeShippingThreshold = subtotal >= config.freeShippingThreshold;
-  const shipping = !hasItems || isFreeShippingCoupon || qualifiesForFreeShippingThreshold ? 0 : config.shippingFee;
+  const isPickup = Boolean(options.pickup);
+  const shipping =
+    !hasItems || isPickup || isFreeShippingCoupon || qualifiesForFreeShippingThreshold ? 0 : config.shippingFee;
   // Free shipping is worth the same to the customer regardless of *why* it's
-  // free (threshold or coupon) — a single waived fee either way.
-  const waivedShipping = hasItems && shipping === 0 ? config.shippingFee : 0;
+  // free (threshold or coupon) — a single waived fee either way. Pickup isn't
+  // a saving on shipping: nothing is shipped.
+  const waivedShipping = hasItems && !isPickup && shipping === 0 ? config.shippingFee : 0;
 
   const total = round2(discountedSubtotal + platformFee + tax + shipping);
   const savings = round2(productDiscount + couponDiscount + waivedShipping);

@@ -380,7 +380,11 @@ function AdminOrdersPage() {
                   <span>{selectedOrder.email}</span>
                 </div>
                 <div className="order-detail-block">
-                  <strong>Delivery address</strong>
+                  <strong>
+                    {selectedOrder.deliveryMethod === "pickup"
+                      ? "Pickup from the shop (customer collects; their address)"
+                      : "Delivery address"}
+                  </strong>
                   <span>
                     {selectedOrder.address.street}
                     {selectedOrder.address.landmark ? `, ${selectedOrder.address.landmark}` : ""}
@@ -397,6 +401,10 @@ function AdminOrdersPage() {
                         {item.productCode ? item.productCode + " · " : ""}
                         {item.name} x {item.quantity} ({formatMoney(item.totalPrice)})
                       </span>
+                      {/* Studio options and a wedding card's names, date and venue. */}
+                      {item.customizationText ? (
+                        <span className="order-line-details">{item.customizationText}</span>
+                      ) : null}
                       {/* The customer's photo for a personalised product, opened
                           through a time-limited link: open the full file to print it. */}
                       {item.photo?.id ? <OrderLinePhoto photo={item.photo} productName={item.name} token={token} /> : null}

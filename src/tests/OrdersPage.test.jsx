@@ -8,6 +8,7 @@ const mockUseProducts = vi.fn();
 
 vi.mock("../hooks/useOrders", () => ({ useOrders: () => mockUseOrders() }));
 vi.mock("../hooks/useProducts", () => ({ useProducts: (filters) => mockUseProducts(filters) }));
+vi.mock("../hooks/useCart", () => ({ useCart: () => ({ addToCart: vi.fn() }) }));
 // Render a plain <img> so tests can see which product image each thumbnail uses.
 vi.mock("../components/ResponsiveImage", () => ({
   default: ({ src }) => <img data-testid="thumb-img" src={src} alt="" />,

@@ -29,6 +29,8 @@ import ContactPage from "./pages/info/ContactPage";
 import FaqPage from "./pages/info/FaqPage";
 import PrivacyPage from "./pages/info/PrivacyPage";
 import TermsPage from "./pages/info/TermsPage";
+import ShippingPage from "./pages/info/ShippingPage";
+import RefundPage from "./pages/info/RefundPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ScrollToTop from "./components/ScrollToTop";
@@ -72,6 +74,8 @@ function App() {
           <Route path="/faq" element={<FaqPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
+          <Route path="/shipping" element={<ShippingPage />} />
+          <Route path="/refunds" element={<RefundPage />} />
           <Route path="/cart" element={<CartPage />} />
           {/* Checkout now requires a signed-in customer (guest checkout is
               retired): a guest who reaches /checkout gets the auth modal over

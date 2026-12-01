@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import HomePage from "../pages/HomePage.jsx";
-import { categories } from "../data";
+import { categories, categoryMenu } from "../data";
 
 const mockUseProducts = vi.fn();
 
@@ -41,21 +41,26 @@ describe("HomePage — shop by category", () => {
     expect(hrefs).toHaveLength(categories.length);
 
     categories.forEach((category) => {
-      const expected = `/products?category=${encodeURIComponent(category.searchCategory)}`;
+      const expected = category.to || `/products?category=${encodeURIComponent(category.searchCategory)}`;
       expect(hrefs).toContain(expected);
     });
 
     // None of them may be a bare product-detail path — the shape of the bug.
     hrefs.forEach((href) => {
-      expect(href).toContain("/products?category=");
       expect(href).not.toMatch(/^\/products\/[^?]+$/);
     });
+  });
+
+  it("shows six categories, wedding cards and schools first", () => {
+    expect(categories).toHaveLength(6);
+    expect(categories.slice(0, 2).map((category) => category.id)).toEqual(["invitations", "institutions"]);
+    expect(categories[1].to).toBe("/institutions");
   });
 
   it("encodes category names containing characters that would break the query string", () => {
     const { container } = renderHome();
 
-    const ampersandCategory = categories.find((c) => c.searchCategory.includes("&"));
+    const ampersandCategory = categories.find((c) => c.searchCategory?.includes("&"));
     expect(ampersandCategory).toBeTruthy();
 
     const hrefs = [...container.querySelectorAll(".category-grid a")].map((a) => a.getAttribute("href"));
@@ -68,9 +73,10 @@ describe("HomePage — shop by category", () => {
   });
 
   it("points every card at a category the catalog data actually defines", () => {
+    const menuCategories = categoryMenu.map((entry) => entry.category);
     categories.forEach((category) => {
-      expect(category.searchCategory).toBeTruthy();
-      expect(category.searchCategory).toBe(category.title);
+      if (category.to) return; // a page of its own (Schools & Colleges)
+      expect(menuCategories).toContain(category.searchCategory);
     });
   });
 });

@@ -16,6 +16,8 @@ const emptyAddressState = {
 export function CheckoutProvider({ children }) {
   const [addressState, setAddressState] = useState(emptyAddressState);
   const [paymentMethod, setPaymentMethod] = useState("cod");
+  // "delivery" to the address, or "pickup" free from the shop.
+  const [deliveryMethod, setDeliveryMethod] = useState("delivery");
   const [customInstructions, setCustomInstructions] = useState("");
   const [designFile, setDesignFile] = useState(null);
   const [fileError, setFileError] = useState("");
@@ -26,6 +28,8 @@ export function CheckoutProvider({ children }) {
       setAddressState,
       paymentMethod,
       setPaymentMethod,
+      deliveryMethod,
+      setDeliveryMethod,
       customInstructions,
       setCustomInstructions,
       designFile,
@@ -33,7 +37,7 @@ export function CheckoutProvider({ children }) {
       fileError,
       setFileError,
     }),
-    [addressState, paymentMethod, customInstructions, designFile, fileError],
+    [addressState, paymentMethod, deliveryMethod, customInstructions, designFile, fileError],
   );
 
   return <CheckoutContext.Provider value={value}>{children}</CheckoutContext.Provider>;

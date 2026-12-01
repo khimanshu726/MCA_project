@@ -42,7 +42,8 @@ function TermsPage() {
       <h2>Lead times and delivery</h2>
       <p>
         Each product shows an estimated time to get it ready. Delivery time depends on where you are and on the courier.
-        Need it by a date? <Link to="/contact#rush">Ask us first</Link>.
+        Need it by a date? <Link to="/contact#rush">Ask us first</Link>. Charges, delivery times and free pickup are
+        on the <Link to="/shipping">shipping page</Link>.
       </p>
 
       <h2>Payment</h2>
@@ -60,7 +61,7 @@ function TermsPage() {
         If an item arrives damaged, defective or printed differently from what you approved, request a return from the
         order page or contact us as soon as possible, with photos. We&rsquo;ll check it and reprint or refund the
         affected items. Because personalised items are made to order, we can&rsquo;t take them back for a change of
-        mind.
+        mind. Full details are on the <Link to="/refunds">refunds and cancellations</Link> page.
       </p>
 
       <h2 id="copyright">Our photos and content</h2>
