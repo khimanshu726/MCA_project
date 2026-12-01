@@ -240,6 +240,25 @@ export function editorReducer(state, action) {
       };
     }
 
+    case "APPLY_DESIGN": {
+      // A ready-made design replaces the side's layers (and its background,
+      // when the design has one) in one step, so Undo brings the old back.
+      const sideId = action.sideId || state.ui.activeSideId;
+      const nextDesign = updateSide(state.design, sideId, (side) => ({
+        ...side,
+        layers: action.layers,
+        background: action.background || side.background,
+      }));
+
+      return {
+        ...state,
+        design: nextDesign,
+        ...pushHistory(state, state.design),
+        dirty: true,
+        ui: { ...state.ui, selectedLayerId: null, cropLayerId: null },
+      };
+    }
+
     case "UPDATE_LAYER": {
       const sideId = action.sideId || state.ui.activeSideId;
       const side = state.design.sides[sideId];

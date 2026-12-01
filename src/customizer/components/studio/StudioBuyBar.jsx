@@ -3,6 +3,7 @@ import { ChevronUp, Loader2, ShoppingBag, Zap } from "lucide-react";
 import ResponsiveImage from "../../../components/ResponsiveImage.jsx";
 import { currencyFormatter } from "../../../components/ui/PriceDisplay.jsx";
 import { getUnitPrice } from "../../../utils/tierPricing";
+import { formatLeadTime } from "../../../utils/leadTime";
 
 /**
  * Phones and tablets: what is being bought and the two ways to buy it, in
@@ -11,8 +12,18 @@ import { getUnitPrice } from "../../../utils/tierPricing";
  * product name, price or quantity anywhere. "Details" opens the product
  * sheet (options, quantity, change product).
  */
-function StudioBuyBar({ product, quantity, onOpenDetails, onAddToCart, onBuyNow, isExporting }) {
+function StudioBuyBar({
+  product,
+  quantity,
+  onOpenDetails,
+  onAddToCart,
+  onBuyNow,
+  isExporting,
+}) {
   const unitPrice = getUnitPrice(product, quantity);
+  // When it will be ready, right beside Buy now; the full reassurance (file
+  // check, WhatsApp help) is one tap away in the product sheet.
+  const leadTime = formatLeadTime(product.leadTime);
   return (
     <div className="flex w-full min-w-0 items-center gap-2 px-3">
       <button
@@ -22,16 +33,27 @@ function StudioBuyBar({ product, quantity, onOpenDetails, onAddToCart, onBuyNow,
         aria-label={`${product.name}: options, quantity and product`}
       >
         <span className="size-10 shrink-0 overflow-hidden rounded-lg bg-ink-50">
-          <ResponsiveImage src={product.images?.[0]} alt="" aspectClassName="ratio-square" width={80} fit="contain" />
+          <ResponsiveImage
+            src={product.images?.[0]}
+            alt=""
+            aspectClassName="ratio-square"
+            width={80}
+            fit="contain"
+          />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-xs font-semibold text-ink-900">{product.name}</span>
+          <span className="truncate text-xs font-semibold text-ink-900">
+            {product.name}
+          </span>
           <span className="truncate text-[11px] text-ink-500 tabular-nums">
             {currencyFormatter.format(unitPrice)} × {quantity} ={" "}
-            <span className="font-semibold text-ink-900">{currencyFormatter.format(unitPrice * quantity)}</span>
+            <span className="font-semibold text-ink-900">
+              {currencyFormatter.format(unitPrice * quantity)}
+            </span>
           </span>
-          <span className="flex items-center gap-0.5 text-[11px] font-semibold text-brand-600">
-            Options &amp; quantity <ChevronUp size={11} aria-hidden="true" />
+          <span className="flex min-w-0 items-center gap-0.5 text-[11px] font-semibold text-brand-600">
+            <span className="truncate">{leadTime || "Options & quantity"}</span>
+            <ChevronUp size={11} className="shrink-0" aria-hidden="true" />
           </span>
         </span>
       </button>
