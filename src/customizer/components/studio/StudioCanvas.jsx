@@ -87,6 +87,38 @@ function StudioCanvas({
         {/* Touch quick-actions for the selected object (mobile only). Hidden
             while cropping, which owns its own bottom bar. */}
         {selectedLayer && !ui.cropLayerId ? <StudioObjectBar layer={selectedLayer} actions={actions} /> : null}
+
+        {/* Front / Back below 1280px. The app bar's switch only fits on wide
+            screens, which left the back of a two-sided card unreachable on a
+            phone; the empty space above the canvas has room. */}
+        {template.sides.length > 1 ? (
+          <div
+            role="tablist"
+            aria-label="Product sides"
+            // Phones show the selected object's quick actions here instead.
+            className={`absolute left-1/2 top-3 z-30 flex -translate-x-1/2 rounded-xl bg-white/95 p-1 shadow-overlay backdrop-blur xl:hidden ${
+              selectedLayer ? "max-lg:hidden" : ""
+            }`}
+          >
+            {template.sides.map((entry) => {
+              const isActive = ui.activeSideId === entry.id;
+              return (
+                <button
+                  key={entry.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => actions.setActiveSide(entry.id)}
+                  className={`min-h-11 min-w-20 rounded-lg px-4 text-sm font-medium transition-colors duration-150 ${
+                    isActive ? "bg-ink-900 text-white" : "text-ink-600 hover:text-ink-900"
+                  }`}
+                >
+                  {entry.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
     </div>
   );

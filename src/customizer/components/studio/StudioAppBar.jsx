@@ -1,5 +1,18 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { Check, ChevronLeft, Cloud, CloudOff, Eye, Loader2, Redo2, Save, ShoppingBag, Undo2, Zap } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  Cloud,
+  CloudOff,
+  Eye,
+  Loader2,
+  MessageCircle,
+  Redo2,
+  Save,
+  ShoppingBag,
+  Undo2,
+  Zap,
+} from "lucide-react";
 
 /**
  * The studio's only header. Three fixed zones that never wrap — an app bar
@@ -26,7 +39,10 @@ const IconButton = ({ label, shortcut, onClick, disabled, children }) => (
     className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-600 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-900 disabled:pointer-events-none disabled:opacity-30 max-lg:h-11 max-lg:w-12 max-lg:flex-col max-lg:gap-0.5"
   >
     {children}
-    <span className="hidden text-[10px] font-medium leading-none max-lg:block" aria-hidden="true">
+    <span
+      className="hidden text-[10px] font-medium leading-none max-lg:block"
+      aria-hidden="true"
+    >
       {label}
     </span>
   </button>
@@ -37,13 +53,22 @@ const IconButton = ({ label, shortcut, onClick, disabled, children }) => (
  * - signed in: saved to My Designs automatically a few seconds after an edit;
  * - guest: kept on this device only, with a nudge to sign in.
  */
-function SaveStatus({ saveStatus, isAuthenticated, isDirty, draftSavedAt, onRetrySave, onSignIn }) {
-  const base = "ml-1 hidden shrink-0 items-center gap-1.5 text-[11px] text-ink-500 md:flex";
+function SaveStatus({
+  saveStatus,
+  isAuthenticated,
+  isDirty,
+  draftSavedAt,
+  onRetrySave,
+  onSignIn,
+}) {
+  const base =
+    "ml-1 hidden shrink-0 items-center gap-1.5 text-[11px] text-ink-500 md:flex";
   if (isAuthenticated) {
     if (saveStatus === "saving") {
       return (
         <span aria-live="polite" className={base}>
-          <Loader2 size={13} className="animate-spin" aria-hidden="true" /> Saving…
+          <Loader2 size={13} className="animate-spin" aria-hidden="true" />{" "}
+          Saving…
         </span>
       );
     }
@@ -51,7 +76,11 @@ function SaveStatus({ saveStatus, isAuthenticated, isDirty, draftSavedAt, onRetr
       return (
         <span aria-live="polite" className={`${base} text-danger-600`}>
           <CloudOff size={13} aria-hidden="true" /> Not saved
-          <button type="button" onClick={onRetrySave} className="font-semibold underline">
+          <button
+            type="button"
+            onClick={onRetrySave}
+            className="font-semibold underline"
+          >
             Retry
           </button>
         </span>
@@ -67,7 +96,8 @@ function SaveStatus({ saveStatus, isAuthenticated, isDirty, draftSavedAt, onRetr
     if (saveStatus === "saved") {
       return (
         <span aria-live="polite" className={base}>
-          <Check size={13} className="text-sage-500" aria-hidden="true" /> Saved to My Designs
+          <Check size={13} className="text-sage-500" aria-hidden="true" /> Saved
+          to My Designs
         </span>
       );
     }
@@ -79,15 +109,23 @@ function SaveStatus({ saveStatus, isAuthenticated, isDirty, draftSavedAt, onRetr
     <span aria-live="polite" className={base}>
       {draftSavedAt ? (
         <>
-          <Check size={13} className="text-sage-500" aria-hidden="true" /> Saved on this device
+          {/* The words only on wide screens: below 1280px the bar has room
+              for the icon and the sign-in link, not both. */}
+          <Check size={13} className="text-sage-500" aria-hidden="true" />
+          <span className="hidden xl:inline">Saved on this device</span>
         </>
       ) : (
         <>
-          <Loader2 size={13} className="animate-spin" aria-hidden="true" /> Saving on this device…
+          <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+          <span className="hidden xl:inline">Saving on this device…</span>
         </>
       )}
-      <button type="button" onClick={onSignIn} className="font-semibold text-brand-600 underline">
-        Sign in to keep it
+      <button
+        type="button"
+        onClick={onSignIn}
+        className="font-semibold text-brand-600 underline"
+      >
+        Sign in with your phone to keep it
       </button>
     </span>
   );
@@ -97,7 +135,12 @@ function SaveStatus({ saveStatus, isAuthenticated, isDirty, draftSavedAt, onRetr
 // Phones (<640px) drop the dividers, brand mark and project name: with every
 // control at a 44px tap size the bar has no room for them, and a 19px-wide
 // name field was unusable anyway. Larger screens keep them.
-const Divider = () => <span className="mx-1.5 h-5 w-px shrink-0 bg-ink-100 max-sm:hidden" aria-hidden="true" />;
+const Divider = () => (
+  <span
+    className="mx-1.5 h-5 w-px shrink-0 bg-ink-100 max-sm:hidden"
+    aria-hidden="true"
+  />
+);
 
 function ProjectName({ value, onChange }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -180,6 +223,7 @@ function StudioAppBar({
   isAuthenticated,
   draftSavedAt,
   onSignIn,
+  helpUrl,
 }) {
   return (
     <div className="relative flex w-full items-center">
@@ -188,9 +232,14 @@ function StudioAppBar({
         <ChevronLeft size={17} aria-hidden="true" />
       </IconButton>
 
-      <span className="ml-1 mr-2 flex shrink-0 items-center gap-2 max-sm:hidden" aria-hidden="true">
+      <span
+        className="ml-1 mr-2 flex shrink-0 items-center gap-2 max-sm:hidden"
+        aria-hidden="true"
+      >
         <span className="size-6 shrink-0 rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 shadow-panel" />
-        <span className="hidden font-display text-sm text-ink-900 xl:inline">Elite Impressions</span>
+        <span className="hidden font-display text-sm text-ink-900 xl:inline">
+          Elite Impressions
+        </span>
       </span>
 
       <Divider />
@@ -211,7 +260,8 @@ function StudioAppBar({
         <div
           role="tablist"
           aria-label="Product sides"
-          className="absolute left-1/2 hidden -translate-x-1/2 rounded-lg bg-ink-100 p-0.5 lg:flex"
+          // Only on wide screens; narrower ones get the switch on the canvas.
+          className="absolute left-1/2 hidden -translate-x-1/2 rounded-lg bg-ink-100 p-0.5 xl:flex"
         >
           {sides.map((side) => (
             <button
@@ -221,7 +271,9 @@ function StudioAppBar({
               aria-selected={activeSideId === side.id}
               onClick={() => onSideChange(side.id)}
               className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors duration-150 ${
-                activeSideId === side.id ? "bg-white text-ink-900 shadow-panel" : "text-ink-500 hover:text-ink-900"
+                activeSideId === side.id
+                  ? "bg-white text-ink-900 shadow-panel"
+                  : "text-ink-500 hover:text-ink-900"
               }`}
             >
               {side.label}
@@ -231,11 +283,38 @@ function StudioAppBar({
       )}
 
       <div className="ml-auto flex items-center">
+        {/* Help, always in reach: the studio is where people get stuck. */}
+        {helpUrl ? (
+          <a
+            href={helpUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Need help? Chat with us on WhatsApp"
+            title="Need help? WhatsApp us"
+            className="mr-1 flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-[#178f47] transition-colors duration-150 hover:bg-[#178f47]/10 max-lg:mr-0 max-lg:h-11 max-lg:w-12 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:px-0 max-lg:text-[10px]"
+          >
+            <MessageCircle size={15} aria-hidden="true" />
+            <span className="leading-none lg:hidden">Help</span>
+            <span className="hidden leading-none xl:inline">Need help?</span>
+          </a>
+        ) : null}
+        <Divider />
+
         {/* Group 4 — history */}
-        <IconButton label="Undo" shortcut="⌘Z" onClick={onUndo} disabled={!canUndo}>
+        <IconButton
+          label="Undo"
+          shortcut="⌘Z"
+          onClick={onUndo}
+          disabled={!canUndo}
+        >
           <Undo2 size={15} aria-hidden="true" />
         </IconButton>
-        <IconButton label="Redo" shortcut="⌘⇧Z" onClick={onRedo} disabled={!canRedo}>
+        <IconButton
+          label="Redo"
+          shortcut="⌘⇧Z"
+          onClick={onRedo}
+          disabled={!canRedo}
+        >
           <Redo2 size={15} aria-hidden="true" />
         </IconButton>
 

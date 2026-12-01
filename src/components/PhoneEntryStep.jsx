@@ -24,6 +24,7 @@ function PhoneEntryStep({
   isOtpStep,
   isBusy,
   isConfigured,
+  autoFocus = false,
 }) {
   const canSendOtp = useMemo(
     () =>
@@ -47,6 +48,7 @@ function PhoneEntryStep({
           type="tel"
           inputMode="numeric"
           autoComplete="tel"
+          autoFocus={autoFocus}
           placeholder="9876543210"
           value={mobile}
           onChange={onMobileChange}

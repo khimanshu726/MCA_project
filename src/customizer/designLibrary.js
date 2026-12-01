@@ -909,23 +909,1066 @@ const STICKERS = [
   },
 ];
 
+const FOREST = "#1f3b2d";
+const SAND = "#fff6ea";
+const WHITE = "#ffffff";
+
+/**
+ * A month as seven centred columns (one text layer per weekday, one number
+ * per line), so the dates line up without relying on spaces, which the text
+ * engine collapses. x0/x1 are the first and last column centres, yTop the
+ * weekday row; size is the font size as a fraction of the printed height.
+ */
+const monthGrid = (
+  year,
+  month,
+  { x0, x1, yTop, size, head = BRAND, color = INK, colW = 0.1 },
+) => {
+  const first = new Date(Date.UTC(year, month, 1)).getUTCDay();
+  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const rows = Math.ceil((first + days) / 7);
+  const lineHeight = 1.25;
+  const columns = [];
+  for (let column = 0; column < 7; column += 1) {
+    const x = x0 + ((x1 - x0) * column) / 6;
+    columns.push(
+      text(
+        ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][column],
+        x,
+        yTop,
+        size * 0.8,
+        {
+          w: colW,
+          weight: 700,
+          color: head,
+        },
+      ),
+    );
+    const lines = [];
+    for (let row = 0; row < rows; row += 1) {
+      const day = row * 7 + column - first + 1;
+      lines.push(day >= 1 && day <= days ? String(day) : "");
+    }
+    columns.push(
+      text(
+        lines.join("\n"),
+        x,
+        yTop + size * 1.2 + (rows * size * lineHeight) / 2,
+        size,
+        {
+          w: colW,
+          lineHeight,
+          color: column === 0 ? BRAND : color,
+        },
+      ),
+    );
+  }
+  return columns;
+};
+
+const APRONS = [
+  {
+    id: "apron-cafe",
+    label: "Café apron",
+    background: null,
+    elements: [
+      text("CHAI CORNER", 0.5, 0.38, 0.1, {
+        w: 0.86,
+        weight: 700,
+        color: BRAND,
+      }),
+      line(0.5, 0.47, 0.24, INK, 0.008),
+      text("Since 2015", 0.5, 0.54, 0.06, {
+        w: 0.7,
+        font: serif,
+        italic: true,
+        color: INK,
+      }),
+      text("Line Bazar · Purnia", 0.5, 0.63, 0.04, { w: 0.8, color: GREY }),
+    ],
+  },
+  {
+    id: "apron-chef",
+    label: "Chef's name",
+    background: null,
+    elements: [
+      text("Chef", 0.5, 0.36, 0.09, {
+        w: 0.6,
+        font: serif,
+        italic: true,
+        color: GREY,
+      }),
+      text("RAHUL", 0.5, 0.5, 0.15, {
+        w: 0.86,
+        weight: 700,
+        spacing: 2,
+        color: INK,
+      }),
+      line(0.5, 0.61, 0.2, BRAND, 0.012),
+    ],
+  },
+];
+
+const BOTTLES = [
+  {
+    id: "bottle-name",
+    label: "Name bottle",
+    background: null,
+    elements: [
+      ellipse(0.5, 0.26, 0.3, undefined, BRAND),
+      text("A", 0.5, 0.26, 0.09, {
+        w: 0.3,
+        font: serif,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("Aarav", 0.5, 0.48, 0.1, {
+        w: 0.86,
+        font: serif,
+        weight: 700,
+        color: INK,
+      }),
+      text("Class VIII · Section B", 0.5, 0.58, 0.04, { w: 0.86, color: GREY }),
+    ],
+  },
+  {
+    id: "bottle-gym",
+    label: "Stay hydrated",
+    background: null,
+    elements: [
+      text("STAY", 0.5, 0.34, 0.08, { w: 0.86, weight: 700, color: TEAL }),
+      text("HYDRATED", 0.5, 0.43, 0.08, { w: 0.88, weight: 700, color: TEAL }),
+      line(0.5, 0.51, 0.3, INK, 0.006),
+      text("Purnia Fitness Club", 0.5, 0.59, 0.038, { w: 0.88, color: GREY }),
+    ],
+  },
+];
+
+const CALENDARS = [
+  {
+    id: "calendar-school",
+    label: "School calendar",
+    background: WHITE,
+    elements: [
+      rect(0.5, 0.09, 1.04, 0.2, NAVY),
+      text("Kosi Valley Public School", 0.5, 0.09, 0.06, {
+        w: 0.9,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("January 2027", 0.5, 0.28, 0.08, {
+        w: 0.8,
+        font: serif,
+        weight: 700,
+        color: NAVY,
+      }),
+      ...monthGrid(2027, 0, {
+        x0: 0.17,
+        x1: 0.83,
+        yTop: 0.4,
+        size: 0.055,
+        head: NAVY,
+      }),
+    ],
+  },
+  {
+    id: "calendar-photo",
+    label: "Photo calendar",
+    background: CREAM,
+    elements: [
+      rect(0.27, 0.5, 0.42, 0.8, "#dfe4ea"),
+      text("YOUR PHOTO", 0.27, 0.5, 0.04, {
+        w: 0.38,
+        weight: 700,
+        spacing: 3,
+        color: GREY,
+      }),
+      text("January", 0.73, 0.17, 0.08, {
+        w: 0.42,
+        font: serif,
+        weight: 700,
+        color: BRAND,
+      }),
+      text("2027", 0.73, 0.26, 0.045, { w: 0.42, spacing: 4, color: GREY }),
+      ...monthGrid(2027, 0, {
+        x0: 0.545,
+        x1: 0.915,
+        yTop: 0.37,
+        size: 0.045,
+        colW: 0.06,
+      }),
+    ],
+  },
+];
+
+const CAPS = [
+  {
+    id: "cap-initials",
+    label: "Initials",
+    background: null,
+    elements: [
+      text("RK", 0.5, 0.5, 0.42, {
+        w: 0.6,
+        font: serif,
+        weight: 700,
+        color: INK,
+      }),
+    ],
+  },
+  {
+    id: "cap-club",
+    label: "Club name",
+    background: null,
+    elements: [
+      text("PURNIA", 0.5, 0.4, 0.24, {
+        w: 0.88,
+        weight: 700,
+        spacing: 2,
+        color: INK,
+      }),
+      text("RIDERS CLUB", 0.5, 0.68, 0.11, {
+        w: 0.86,
+        weight: 600,
+        spacing: 4,
+        color: BRAND,
+      }),
+    ],
+  },
+];
+
+const CARRY_BAGS = [
+  {
+    id: "bag-boutique",
+    label: "Boutique",
+    background: null,
+    elements: [
+      text("Meera", 0.5, 0.36, 0.12, {
+        w: 0.8,
+        font: serif,
+        italic: true,
+        weight: 700,
+        color: MAROON,
+      }),
+      text("BOUTIQUE", 0.5, 0.48, 0.045, {
+        w: 0.8,
+        weight: 600,
+        spacing: 8,
+        color: INK,
+      }),
+      line(0.5, 0.55, 0.16, MAROON, 0.004),
+      text("Bhatta Bazar, Purnia", 0.5, 0.62, 0.035, { w: 0.8, color: GREY }),
+    ],
+  },
+  {
+    id: "bag-store",
+    label: "Store logo",
+    background: null,
+    elements: [
+      ellipse(0.5, 0.32, 0.34, undefined, BRAND),
+      text("PF", 0.5, 0.32, 0.1, {
+        w: 0.3,
+        font: serif,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("Purnia Fashion House", 0.5, 0.56, 0.05, {
+        w: 0.9,
+        weight: 700,
+        color: INK,
+      }),
+      text("Wear the season", 0.5, 0.63, 0.035, {
+        w: 0.8,
+        font: serif,
+        italic: true,
+        color: GREY,
+      }),
+    ],
+  },
+];
+
+const ENVELOPES = [
+  {
+    id: "envelope-school",
+    label: "School letter",
+    background: WHITE,
+    elements: [
+      ellipse(0.1, 0.24, 0.08, undefined, NAVY),
+      text("K", 0.1, 0.24, 0.1, {
+        w: 0.08,
+        font: serif,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("Kosi Valley Public School", 0.48, 0.2, 0.08, {
+        w: 0.6,
+        align: "left",
+        font: serif,
+        weight: 700,
+        color: NAVY,
+      }),
+      text("Madhubani, Purnia, Bihar 854301", 0.48, 0.3, 0.05, {
+        w: 0.6,
+        align: "left",
+        color: GREY,
+      }),
+      text("To,", 0.71, 0.56, 0.06, { w: 0.4, align: "left", color: GREY }),
+      rect(0.5, 0.96, 1, 0.04, NAVY),
+    ],
+  },
+  {
+    id: "envelope-business",
+    label: "Business",
+    background: CREAM,
+    elements: [
+      rect(0.02, 0.5, 0.04, 1, MAROON),
+      text("Kavya Jewellers", 0.42, 0.2, 0.1, {
+        w: 0.6,
+        align: "left",
+        font: serif,
+        weight: 700,
+        color: MAROON,
+      }),
+      text("Gold · Silver · Diamond", 0.42, 0.32, 0.05, {
+        w: 0.6,
+        align: "left",
+        color: GOLD,
+      }),
+      text("Line Bazar, Purnia  ·  +91 90000 12345", 0.42, 0.41, 0.045, {
+        w: 0.6,
+        align: "left",
+        color: GREY,
+      }),
+    ],
+  },
+];
+
+const HANG_TAGS = [
+  {
+    id: "tag-price",
+    label: "Price tag",
+    background: MAROON,
+    elements: [
+      ellipse(0.5, 0.1, 0.16, undefined, CREAM),
+      text("Meera", 0.5, 0.32, 0.08, {
+        w: 0.82,
+        font: serif,
+        italic: true,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("BOUTIQUE", 0.5, 0.4, 0.032, {
+        w: 0.82,
+        spacing: 4,
+        color: "#f1d9a8",
+      }),
+      line(0.5, 0.48, 0.3, "#f1d9a8", 0.003),
+      text("MRP ₹1,499", 0.5, 0.66, 0.055, {
+        w: 0.82,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("Size  M", 0.5, 0.75, 0.04, { w: 0.82, color: "#f1d9a8" }),
+    ],
+  },
+  {
+    id: "tag-handmade",
+    label: "Handmade",
+    background: CREAM,
+    elements: [
+      ellipse(0.5, 0.1, 0.16, undefined, WHITE),
+      text("Handmade", 0.5, 0.38, 0.07, {
+        w: 0.82,
+        font: serif,
+        italic: true,
+        weight: 700,
+        color: INK,
+      }),
+      text("with love", 0.5, 0.46, 0.045, {
+        w: 0.82,
+        font: serif,
+        italic: true,
+        color: BRAND,
+      }),
+      line(0.5, 0.56, 0.2, BRAND, 0.004),
+      text("Purnia Crafts", 0.5, 0.74, 0.04, {
+        w: 0.82,
+        weight: 700,
+        color: GREY,
+      }),
+    ],
+  },
+];
+
+const JAR_LABELS = [
+  {
+    id: "jar-pickle",
+    label: "Pickle jar",
+    background: SAND,
+    elements: [
+      ...frame(0.06, BRAND, 0.008),
+      text("Maa's", 0.5, 0.24, 0.09, {
+        w: 0.82,
+        font: serif,
+        italic: true,
+        weight: 700,
+        color: BRAND,
+      }),
+      text("MANGO PICKLE", 0.5, 0.4, 0.075, {
+        w: 0.86,
+        weight: 700,
+        color: INK,
+      }),
+      line(0.5, 0.5, 0.3, BRAND, 0.006),
+      text("Homemade · 500 g", 0.5, 0.6, 0.045, { w: 0.82, color: INK }),
+      text("Best before 6 months", 0.5, 0.7, 0.038, { w: 0.82, color: GREY }),
+    ],
+  },
+  {
+    id: "jar-honey",
+    label: "Honey jar",
+    background: "#f6d77a",
+    elements: [
+      ellipse(0.5, 0.5, 0.74, undefined, WHITE),
+      text("PURE", 0.5, 0.36, 0.045, {
+        w: 0.6,
+        weight: 700,
+        spacing: 6,
+        color: GOLD,
+      }),
+      text("Honey", 0.5, 0.48, 0.12, {
+        w: 0.66,
+        font: serif,
+        weight: 700,
+        color: INK,
+      }),
+      text("from Kosi farms", 0.5, 0.6, 0.04, {
+        w: 0.6,
+        font: serif,
+        italic: true,
+        color: GREY,
+      }),
+    ],
+  },
+];
+
+const SLEEVES = [
+  {
+    id: "sleeve-brand",
+    label: "Brand sleeve",
+    background: INK,
+    elements: [
+      text("PURNIA FASHION HOUSE", 0.5, 0.42, 0.11, {
+        w: 0.86,
+        weight: 700,
+        spacing: 2,
+        color: WHITE,
+      }),
+      text("New season  ·  Handpicked for you", 0.5, 0.62, 0.06, {
+        w: 0.8,
+        color: GOLD,
+      }),
+    ],
+  },
+  {
+    id: "sleeve-thanks",
+    label: "Thank you",
+    background: CREAM,
+    elements: [
+      ...frame(0.1, BRAND, 0.02),
+      text("Thank you for your order!", 0.5, 0.44, 0.12, {
+        w: 0.84,
+        font: serif,
+        italic: true,
+        weight: 700,
+        color: BRAND,
+      }),
+      text("Kavya Jewellers  ·  Purnia", 0.5, 0.64, 0.055, {
+        w: 0.8,
+        color: GREY,
+      }),
+    ],
+  },
+];
+
+const MAILER_LIDS = [
+  {
+    id: "lid-logo",
+    label: "Logo lid",
+    background: WHITE,
+    elements: [
+      ellipse(0.5, 0.36, 0.22, undefined, BRAND),
+      text("KJ", 0.5, 0.36, 0.12, {
+        w: 0.2,
+        font: serif,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("Kavya Jewellers", 0.5, 0.64, 0.08, {
+        w: 0.8,
+        font: serif,
+        weight: 700,
+        color: INK,
+      }),
+      text("HANDCRAFTED IN PURNIA", 0.5, 0.74, 0.035, {
+        w: 0.8,
+        spacing: 4,
+        color: GREY,
+      }),
+    ],
+  },
+  {
+    id: "lid-hello",
+    label: "Hello!",
+    background: BRAND,
+    elements: [
+      text("Hello!", 0.5, 0.42, 0.2, {
+        w: 0.8,
+        font: serif,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("Your order from Purnia Fashion House is inside", 0.5, 0.62, 0.04, {
+        w: 0.86,
+        color: SAND,
+      }),
+    ],
+  },
+];
+
+const TAPES = [
+  {
+    id: "tape-brand",
+    label: "Brand repeat",
+    background: INK,
+    elements: [
+      text("Kavya Jewellers", 0.17, 0.5, 0.2, {
+        w: 0.3,
+        font: serif,
+        weight: 700,
+        color: GOLD,
+      }),
+      ellipse(0.335, 0.5, 0.01, undefined, GOLD),
+      text("Kavya Jewellers", 0.5, 0.5, 0.2, {
+        w: 0.3,
+        font: serif,
+        weight: 700,
+        color: GOLD,
+      }),
+      ellipse(0.665, 0.5, 0.01, undefined, GOLD),
+      text("Kavya Jewellers", 0.83, 0.5, 0.2, {
+        w: 0.3,
+        font: serif,
+        weight: 700,
+        color: GOLD,
+      }),
+    ],
+  },
+  {
+    id: "tape-fragile",
+    label: "Handle with care",
+    background: "#f2c14e",
+    elements: [
+      text("HANDLE WITH CARE", 0.25, 0.5, 0.24, {
+        w: 0.46,
+        weight: 700,
+        color: INK,
+      }),
+      rect(0.5, 0.5, 0.004, 0.6, INK),
+      text("HANDLE WITH CARE", 0.75, 0.5, 0.24, {
+        w: 0.46,
+        weight: 700,
+        color: INK,
+      }),
+    ],
+  },
+];
+
+const PENS = [
+  {
+    id: "pen-name",
+    label: "Your name",
+    background: null,
+    elements: [
+      text("Rahul Kumar", 0.5, 0.5, 0.5, {
+        w: 0.9,
+        font: serif,
+        italic: true,
+        color: INK,
+      }),
+    ],
+  },
+  {
+    id: "pen-brand",
+    label: "Business name",
+    background: null,
+    elements: [
+      text("KAVYA JEWELLERS", 0.5, 0.5, 0.45, {
+        w: 0.94,
+        weight: 700,
+        spacing: 1,
+        color: INK,
+      }),
+    ],
+  },
+];
+
+const POLOS = [
+  {
+    id: "polo-crest",
+    label: "School crest",
+    background: null,
+    elements: [
+      ellipse(0.5, 0.36, 0.42, undefined, NAVY),
+      text("KV", 0.5, 0.36, 0.16, {
+        w: 0.36,
+        font: serif,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("Kosi Valley", 0.5, 0.68, 0.08, {
+        w: 0.9,
+        font: serif,
+        weight: 700,
+        color: NAVY,
+      }),
+      text("PUBLIC SCHOOL", 0.5, 0.78, 0.045, {
+        w: 0.9,
+        weight: 600,
+        spacing: 3,
+        color: NAVY,
+      }),
+    ],
+  },
+  {
+    id: "polo-staff",
+    label: "Staff",
+    background: null,
+    elements: [
+      text("STAFF", 0.5, 0.4, 0.16, {
+        w: 0.9,
+        weight: 700,
+        spacing: 4,
+        color: INK,
+      }),
+      line(0.5, 0.53, 0.36, BRAND, 0.012),
+      text("Purnia Fashion House", 0.5, 0.64, 0.055, { w: 0.9, color: GREY }),
+    ],
+  },
+];
+
+const PRODUCT_BOXES = [
+  {
+    id: "box-tea",
+    label: "Tea box",
+    background: FOREST,
+    elements: [
+      ...frame(0.05, GOLD, 0.005),
+      text("Kosi Valley", 0.5, 0.24, 0.05, {
+        w: 0.8,
+        font: serif,
+        italic: true,
+        color: GOLD,
+      }),
+      text("ASSAM", 0.5, 0.4, 0.085, {
+        w: 0.84,
+        weight: 700,
+        spacing: 4,
+        color: WHITE,
+      }),
+      text("TEA", 0.5, 0.5, 0.085, {
+        w: 0.84,
+        weight: 700,
+        spacing: 4,
+        color: WHITE,
+      }),
+      line(0.5, 0.59, 0.3, GOLD, 0.003),
+      text("Strong · Fresh · 250 g", 0.5, 0.67, 0.033, {
+        w: 0.84,
+        color: SAND,
+      }),
+    ],
+  },
+  {
+    id: "box-gift",
+    label: "Gift box",
+    background: CREAM,
+    elements: [
+      ellipse(0.5, 0.34, 0.48, undefined, BRAND),
+      text("K", 0.5, 0.34, 0.15, {
+        w: 0.4,
+        font: serif,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("Kavya Jewellers", 0.5, 0.6, 0.055, {
+        w: 0.86,
+        font: serif,
+        weight: 700,
+        color: INK,
+      }),
+      text("A gift, handcrafted for you", 0.5, 0.68, 0.032, {
+        w: 0.86,
+        font: serif,
+        italic: true,
+        color: GREY,
+      }),
+    ],
+  },
+];
+
+const TISSUE = [
+  {
+    id: "tissue-logo",
+    label: "Logo repeat",
+    background: SAND,
+    elements: [0.14, 0.38, 0.62, 0.86].flatMap((y, row) =>
+      [0.2, 0.5, 0.8].map((x, column) =>
+        text("Kavya", x, y, 0.035, {
+          w: 0.26,
+          font: serif,
+          italic: true,
+          weight: 700,
+          color: (row + column) % 2 ? GOLD : BRAND,
+        }),
+      ),
+    ),
+  },
+  {
+    id: "tissue-dots",
+    label: "Confetti dots",
+    background: WHITE,
+    elements: [0.1, 0.3, 0.5, 0.7, 0.9].flatMap((y, row) =>
+      [0.15, 0.5, 0.85].map((x, column) =>
+        ellipse(
+          x + (row % 2 ? 0.08 : -0.08),
+          y,
+          0.06,
+          undefined,
+          [BRAND, GOLD, TEAL][(row + column) % 3],
+        ),
+      ),
+    ),
+  },
+];
+
+const TOTES = [
+  {
+    id: "tote-reads",
+    label: "Book club",
+    background: null,
+    elements: [
+      text("Purnia", 0.5, 0.34, 0.08, {
+        w: 0.8,
+        font: serif,
+        italic: true,
+        color: BRAND,
+      }),
+      text("READS", 0.5, 0.48, 0.14, {
+        w: 0.86,
+        weight: 700,
+        spacing: 4,
+        color: INK,
+      }),
+      text("Book Club  ·  Est. 2024", 0.5, 0.61, 0.04, { w: 0.8, color: GREY }),
+    ],
+  },
+  {
+    id: "tote-plastic",
+    label: "Say no to plastic",
+    background: null,
+    elements: [
+      ellipse(0.5, 0.44, 0.62, undefined, TEAL),
+      text("SAY NO", 0.5, 0.38, 0.075, { w: 0.56, weight: 700, color: WHITE }),
+      text("TO PLASTIC", 0.5, 0.48, 0.065, {
+        w: 0.58,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("Purnia Green Club", 0.5, 0.84, 0.04, {
+        w: 0.8,
+        weight: 600,
+        color: TEAL,
+      }),
+    ],
+  },
+];
+
+const STAFF_ID = {
+  id: "id-staff",
+  label: "Staff ID",
+  background: WHITE,
+  elements: [
+    rect(0.5, 0.17, 1.08, 0.38, TEAL),
+    ellipse(0.5, 0.3, 0.44, undefined, WHITE),
+    text("PHOTO", 0.5, 0.3, 0.03, { w: 0.4, spacing: 2, color: GREY }),
+    text("Mrs. Sunita Devi", 0.5, 0.54, 0.05, {
+      w: 0.92,
+      font: serif,
+      weight: 700,
+      color: INK,
+    }),
+    text("Senior Teacher · Science", 0.5, 0.61, 0.033, {
+      w: 0.92,
+      color: TEAL,
+    }),
+    text("Staff ID  KVPS-0142", 0.5, 0.68, 0.03, { w: 0.92, color: GREY }),
+    line(0.5, 0.78, 0.5, TEAL, 0.004),
+    text("Kosi Valley Public School", 0.5, 0.84, 0.034, {
+      w: 0.92,
+      weight: 700,
+      color: NAVY,
+    }),
+    text("Madhubani, Purnia", 0.5, 0.9, 0.03, { w: 0.92, color: GREY }),
+  ],
+};
+
+const HANDMADE_STICKER = {
+  id: "sticker-handmade",
+  label: "Handmade",
+  background: GOLD,
+  elements: [
+    ellipse(0.5, 0.5, 0.86, undefined, FOREST),
+    text("HANDMADE", 0.5, 0.42, 0.09, {
+      w: 0.7,
+      weight: 700,
+      spacing: 3,
+      color: WHITE,
+    }),
+    text("in Purnia", 0.5, 0.56, 0.1, {
+      w: 0.7,
+      font: serif,
+      italic: true,
+      color: "#f1d9a8",
+    }),
+  ],
+};
+
+const EXAM_FOLDER = {
+  id: "folder-exam",
+  label: "Exam folder",
+  background: NAVY,
+  elements: [
+    text("Kosi Valley Public School", 0.5, 0.2, 0.04, {
+      w: 0.86,
+      font: serif,
+      weight: 700,
+      color: WHITE,
+    }),
+    line(0.5, 0.26, 0.3, GOLD, 0.003),
+    text("EXAMINATION", 0.5, 0.44, 0.05, {
+      w: 0.86,
+      weight: 700,
+      spacing: 4,
+      color: WHITE,
+    }),
+    text("FOLDER", 0.5, 0.51, 0.05, {
+      w: 0.86,
+      weight: 700,
+      spacing: 4,
+      color: GOLD,
+    }),
+    text("Name ____________________", 0.5, 0.74, 0.028, {
+      w: 0.8,
+      color: WHITE,
+    }),
+    text("Class ________   Roll ________", 0.5, 0.8, 0.028, {
+      w: 0.8,
+      color: WHITE,
+    }),
+  ],
+};
+
+const ADMIT_CARDS = [
+  {
+    id: "admit-exam",
+    label: "Admit card",
+    background: WHITE,
+    elements: [
+      rect(0.5, 0.1, 1.04, 0.2, NAVY),
+      text("Kosi Valley Public School", 0.5, 0.1, 0.07, {
+        w: 0.9,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("ADMIT CARD", 0.5, 0.29, 0.07, {
+        w: 0.8,
+        weight: 700,
+        spacing: 4,
+        color: NAVY,
+      }),
+      text("Half-Yearly Examination 2026–27", 0.5, 0.37, 0.045, {
+        w: 0.86,
+        color: GREY,
+      }),
+      rect(0.81, 0.62, 0.2, 0.36, "#dfe4ea"),
+      text("PHOTO", 0.81, 0.62, 0.04, { w: 0.18, spacing: 2, color: GREY }),
+      text("Name:  Aarav Kumar", 0.37, 0.52, 0.05, {
+        w: 0.6,
+        align: "left",
+        color: INK,
+      }),
+      text("Class:  VIII · Section B", 0.37, 0.61, 0.05, {
+        w: 0.6,
+        align: "left",
+        color: INK,
+      }),
+      text("Roll No.:  21", 0.37, 0.7, 0.05, {
+        w: 0.6,
+        align: "left",
+        weight: 700,
+        color: INK,
+      }),
+      line(0.81, 0.86, 0.2, INK, 0.004),
+      text("Principal", 0.81, 0.91, 0.035, { w: 0.2, color: GREY }),
+    ],
+  },
+  {
+    id: "admit-hall",
+    label: "Hall ticket",
+    background: CREAM,
+    elements: [
+      ...frame(0.05, MAROON, 0.008),
+      text("Kosi Valley Public School", 0.5, 0.18, 0.07, {
+        w: 0.86,
+        font: serif,
+        weight: 700,
+        color: MAROON,
+      }),
+      text("HALL TICKET", 0.5, 0.3, 0.055, {
+        w: 0.8,
+        weight: 700,
+        spacing: 4,
+        color: INK,
+      }),
+      line(0.5, 0.37, 0.2, MAROON, 0.004),
+      text("Roll No.", 0.5, 0.46, 0.045, { w: 0.6, color: GREY }),
+      text("2026 / 0421", 0.5, 0.56, 0.1, { w: 0.8, weight: 700, color: INK }),
+      text("Exam centre: Main Building, Room 4", 0.5, 0.7, 0.042, {
+        w: 0.86,
+        color: INK,
+      }),
+      text("Reporting time 9:00 am", 0.5, 0.79, 0.042, {
+        w: 0.86,
+        color: GREY,
+      }),
+    ],
+  },
+];
+
+const FLYERS = [
+  {
+    id: "flyer-sale",
+    label: "Sale flyer",
+    background: BRAND,
+    elements: [
+      text("MEGA SALE", 0.5, 0.2, 0.09, { w: 0.88, weight: 700, color: WHITE }),
+      text("Up to 50% off", 0.5, 0.31, 0.06, {
+        w: 0.8,
+        font: serif,
+        italic: true,
+        color: SAND,
+      }),
+      rect(0.5, 0.54, 0.8, 0.22, WHITE),
+      text("15–17 January", 0.5, 0.5, 0.05, {
+        w: 0.74,
+        weight: 700,
+        color: BRAND,
+      }),
+      text("10 am to 9 pm", 0.5, 0.58, 0.035, { w: 0.74, color: INK }),
+      text("Purnia Fashion House", 0.5, 0.8, 0.04, {
+        w: 0.86,
+        weight: 700,
+        color: WHITE,
+      }),
+      text("Bhatta Bazar, Purnia  ·  +91 90000 12345", 0.5, 0.86, 0.025, {
+        w: 0.86,
+        color: SAND,
+      }),
+    ],
+  },
+  {
+    id: "flyer-admission",
+    label: "Admissions",
+    background: WHITE,
+    elements: [
+      rect(0.5, 0.16, 1.04, 0.32, NAVY),
+      text("ADMISSIONS OPEN", 0.5, 0.12, 0.05, {
+        w: 0.9,
+        weight: 700,
+        spacing: 2,
+        color: WHITE,
+      }),
+      text("2026–27", 0.5, 0.21, 0.05, {
+        w: 0.6,
+        weight: 700,
+        color: "#f2c14e",
+      }),
+      text("Kosi Valley Public School", 0.5, 0.4, 0.04, {
+        w: 0.9,
+        font: serif,
+        weight: 700,
+        color: NAVY,
+      }),
+      text("Nursery to Class X", 0.5, 0.47, 0.035, { w: 0.8, color: GREY }),
+      text("•  Smart classrooms", 0.5, 0.58, 0.035, {
+        w: 0.6,
+        align: "left",
+        color: INK,
+      }),
+      text("•  School bus service", 0.5, 0.65, 0.035, {
+        w: 0.6,
+        align: "left",
+        color: INK,
+      }),
+      text("•  Sports and music", 0.5, 0.72, 0.035, {
+        w: 0.6,
+        align: "left",
+        color: INK,
+      }),
+      rect(0.5, 0.93, 1.04, 0.16, "#f2c14e"),
+      text("Call +91 90000 12345", 0.5, 0.92, 0.04, {
+        w: 0.86,
+        weight: 700,
+        color: NAVY,
+      }),
+    ],
+  },
+];
+
 /** Which designs each print template offers. */
 const LIBRARY = {
   "visiting-cards": VISITING_CARDS,
   invitations: INVITATIONS,
-  "admit-card": VISITING_CARDS.slice(0, 2),
+  "admit-card": ADMIT_CARDS,
+  "marketing-materials": FLYERS,
   banners: BANNERS,
   "a5-cover": COVERS,
   stationery: COVERS,
-  folder: COVERS.slice(0, 1),
+  folder: [EXAM_FOLDER, COVERS[0]],
   certificate: CERTIFICATES,
   "a4-document": DOCUMENTS,
   "custom-print": DOCUMENTS,
   "wall-art": WALL_ART,
   "clothing-merchandise": TSHIRTS,
   "photo-gifts": MUGS,
-  "id-card": ID_CARDS,
-  "round-sticker": STICKERS,
+  "id-card": [...ID_CARDS, STAFF_ID],
+  "round-sticker": [...STICKERS, HANDMADE_STICKER],
+  "apron-bib": APRONS,
+  "bottle-wrap": BOTTLES,
+  "calendar-page": CALENDARS,
+  "cap-front": CAPS,
+  "carry-bag": CARRY_BAGS,
+  "envelope-dl": ENVELOPES,
+  "hang-tag": HANG_TAGS,
+  "jar-label": JAR_LABELS,
+  "labels-packaging": SLEEVES,
+  "mailer-lid": MAILER_LIDS,
+  "packing-tape": TAPES,
+  "pen-imprint": PENS,
+  "polo-chest": POLOS,
+  "product-box": PRODUCT_BOXES,
+  "tissue-paper": TISSUE,
+  "tote-print": TOTES,
 };
 
 export const designsForTemplate = (template) => LIBRARY[template?.id] || [];
@@ -959,6 +2002,7 @@ export function designToSide(design, template) {
         align: element.align || "center",
         // spacing is in steps of 0.04em (the studio stores letter spacing in em).
         letterSpacing: (element.spacing || 0) * SPACING_EM,
+        lineHeight: element.lineHeight || layer.lineHeight,
         color: element.color || INK,
       });
       // Keep the text box inside the dashed line. The words fit, but a box

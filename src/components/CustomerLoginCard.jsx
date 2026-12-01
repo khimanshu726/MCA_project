@@ -28,7 +28,9 @@ const focusById = (id) => {
 
 const RESET_COOLDOWN_SECONDS = 60;
 
-function CustomerLoginCard({ destination = "/", onAuthenticated = null, onSwitchToRegister = null }) {
+// preferPhone: the visitor came from somewhere that promised a quick phone
+// sign-in (the design studio), so the phone form comes first.
+function CustomerLoginCard({ destination = "/", onAuthenticated = null, onSwitchToRegister = null, preferPhone = false }) {
   const navigate = useNavigate();
 
   const finishAuth = (user) => {
@@ -52,6 +54,20 @@ function CustomerLoginCard({ destination = "/", onAuthenticated = null, onSwitch
   const [resetCooldownSeconds, setResetCooldownSeconds] = useState(0);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  // Arriving from the studio: bring the phone field into view. On narrow
+  // screens the form sits below the page's intro panel, and ScrollToTop (a
+  // parent, so its effect runs after this one) resets the scroll first —
+  // hence the timeout.
+  useEffect(() => {
+    if (!preferPhone) return undefined;
+    const timer = setTimeout(() => {
+      const field = document.getElementById("login-phone-number");
+      field?.scrollIntoView({ block: "center" });
+      field?.focus({ preventScroll: true });
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [preferPhone]);
   const [touchedFields, setTouchedFields] = useState({});
   const [submitError, setSubmitError] = useState("");
   const [loginError, setLoginError] = useState(null);
@@ -215,6 +231,23 @@ function CustomerLoginCard({ destination = "/", onAuthenticated = null, onSwitch
           </div>
         ) : null}
 
+        {preferPhone ? (
+          <>
+            <PhoneOtpForm
+              mode="login"
+              onSendOtp={handleSendOtp}
+              onVerifyOtp={handleVerifyOtp}
+              isBusy={isLoading || isEmailSubmitting || isProviderBusy}
+              isConfigured={isFirebaseConfigured}
+              dividerLabel={null}
+              autoFocus
+            />
+            <div className="auth-divider">
+              <span>or</span>
+            </div>
+          </>
+        ) : null}
+
         <AuthProviderButtons
           isBusy={!isFirebaseConfigured || isLoading || isEmailSubmitting || isProviderBusy}
           onGoogle={() => handleProviderSignIn("google")}
@@ -244,7 +277,7 @@ function CustomerLoginCard({ destination = "/", onAuthenticated = null, onSwitch
               }}
               onBlur={() => setTouchedFields((currentValue) => ({ ...currentValue, email: true }))}
               disabled={isEmailSubmitting}
-              autoFocus
+              autoFocus={!preferPhone}
             />
           </InputField>
 
@@ -319,13 +352,15 @@ function CustomerLoginCard({ destination = "/", onAuthenticated = null, onSwitch
 
         </form>
 
-        <PhoneOtpForm
-          mode="login"
-          onSendOtp={handleSendOtp}
-          onVerifyOtp={handleVerifyOtp}
-          isBusy={isLoading || isEmailSubmitting || isProviderBusy}
-          isConfigured={isFirebaseConfigured}
-        />
+        {preferPhone ? null : (
+          <PhoneOtpForm
+            mode="login"
+            onSendOtp={handleSendOtp}
+            onVerifyOtp={handleVerifyOtp}
+            isBusy={isLoading || isEmailSubmitting || isProviderBusy}
+            isConfigured={isFirebaseConfigured}
+          />
+        )}
 
         {!isFirebaseConfigured ? (
           <div className="auth-config-warning">

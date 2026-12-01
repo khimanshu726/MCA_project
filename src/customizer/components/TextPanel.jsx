@@ -71,6 +71,7 @@ function TextPanel({ selectedLayer, actions }) {
           <label className="flex flex-col gap-1">
             <FieldLabel>Content</FieldLabel>
             <textarea
+              aria-label="Text"
               value={textLayer.text}
               rows={2}
               onChange={(event) => updateText({ text: event.target.value })}
@@ -86,6 +87,7 @@ function TextPanel({ selectedLayer, actions }) {
             <label className="flex flex-col gap-1">
               <FieldLabel>Font</FieldLabel>
               <select
+                aria-label="Font"
                 value={textLayer.fontFamily}
                 onChange={(event) => updateText({ fontFamily: event.target.value })}
                 className="rounded-lg bg-white px-2 py-1.5 text-sm text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
@@ -102,6 +104,7 @@ function TextPanel({ selectedLayer, actions }) {
               <FieldLabel>Size (mm)</FieldLabel>
               <input
                 type="number"
+                aria-label="Text size in millimetres"
                 min="2"
                 max="200"
                 step="0.5"
@@ -145,6 +148,7 @@ function TextPanel({ selectedLayer, actions }) {
                 max={0.5}
                 step={0.01}
                 value={textLayer.letterSpacing || 0}
+                label="Letter spacing"
                 {...sliderProps("letterSpacing")}
               />
             </label>
@@ -155,6 +159,7 @@ function TextPanel({ selectedLayer, actions }) {
                 max={2.5}
                 step={0.05}
                 value={textLayer.lineHeight || 1.25}
+                label="Line spacing"
                 {...sliderProps("lineHeight")}
               />
             </label>
@@ -221,6 +226,7 @@ function TextPanel({ selectedLayer, actions }) {
                   max={1}
                   step={0.05}
                   value={textLayer.strokeWidth || 0}
+                  label="Outline thickness"
                   {...sliderProps("strokeWidth")}
                   className="min-w-0 flex-1"
                 />
@@ -257,6 +263,7 @@ function TextPanel({ selectedLayer, actions }) {
             <FieldLabel>Rotation (°)</FieldLabel>
             <input
               type="number"
+              aria-label="Rotation in degrees"
               min="-360"
               max="360"
               step="1"

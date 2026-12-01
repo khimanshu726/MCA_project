@@ -12,6 +12,9 @@ function PhoneOtpForm({
   onVerifyOtp,
   isBusy = false,
   isConfigured = true,
+  // null hides the divider, for when the phone form comes first.
+  dividerLabel = "or use your mobile number",
+  autoFocus = false,
 }) {
   const recaptchaContainerId = `${mode}-phone-recaptcha`;
 
@@ -23,9 +26,11 @@ function PhoneOtpForm({
 
   return (
     <div className="auth-phone-panel">
-      <div className="auth-divider">
-        <span>or use your mobile number</span>
-      </div>
+      {dividerLabel ? (
+        <div className="auth-divider">
+          <span>{dividerLabel}</span>
+        </div>
+      ) : null}
 
       <PhoneEntryStep
         mode={mode}
@@ -37,6 +42,7 @@ function PhoneOtpForm({
         isOtpStep={flow.isOtpStep}
         isBusy={isBusy}
         isConfigured={isConfigured}
+        autoFocus={autoFocus}
       />
 
       <div id={recaptchaContainerId} className="auth-recaptcha-slot" />

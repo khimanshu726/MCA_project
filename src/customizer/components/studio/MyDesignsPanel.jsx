@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Palette } from "lucide-react";
 import { useDesigns } from "../../../hooks/useDesigns.js";
 
@@ -18,6 +18,7 @@ function PanelEmpty({ children, cta = null }) {
 /** Left-rail My Designs panel: reopen a saved design in place. */
 function MyDesignsPanel() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { designs, isLoading, isAuthenticated } = useDesigns();
 
   if (!isAuthenticated) {
@@ -26,13 +27,15 @@ function MyDesignsPanel() {
         cta={
           <Link
             to="/login"
+            // Come straight back to this design after signing in.
+            state={{ from: location.pathname, method: "phone" }}
             className="rounded-full bg-brand-500 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-600"
           >
-            Log in
+            Sign in with phone
           </Link>
         }
       >
-        Sign in to save designs and reopen them here anytime.
+        Sign in with your phone to keep your designs on every device and reopen them here.
       </PanelEmpty>
     );
   }

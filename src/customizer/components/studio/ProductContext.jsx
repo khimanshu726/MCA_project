@@ -46,6 +46,7 @@ function ProductContext({
         <button
           type="button"
           onClick={onOpenProductPicker}
+          aria-label={`${product.name}: change product`}
           className="flex w-full items-center gap-2.5 rounded-lg bg-ink-50 p-2 text-left transition-colors duration-150 hover:bg-ink-100"
         >
           <span className="size-9 shrink-0 overflow-hidden rounded-lg bg-white">

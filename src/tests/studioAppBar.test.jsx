@@ -64,7 +64,7 @@ describe("StudioAppBar", () => {
   it("says where a guest's design is kept, and offers sign-in", () => {
     renderBar({ isDirty: true, isAuthenticated: false, draftSavedAt: Date.now(), onSignIn: vi.fn() });
     expect(screen.getByText(/Saved on this device/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign in to keep it" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in with your phone to keep it" })).toBeInTheDocument();
     expect(screen.queryByText(/^Saving…$/)).not.toBeInTheDocument();
   });
 

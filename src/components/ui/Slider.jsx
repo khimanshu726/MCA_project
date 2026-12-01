@@ -14,7 +14,7 @@ import { cn } from "../../lib/cn.js";
  * caller can open the transaction at drag start.
  */
 const Slider = forwardRef(function Slider(
-  { value, defaultValue, onValueChange, onValueCommit, min = 0, max = 100, step = 1, className, ...props },
+  { value, defaultValue, onValueChange, onValueCommit, min = 0, max = 100, step = 1, label, className, ...props },
   ref,
 ) {
   const toArray = (v) => (v === undefined ? undefined : [v]);
@@ -38,7 +38,9 @@ const Slider = forwardRef(function Slider(
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
         className="block size-4 rounded-full border border-ink-200 bg-white shadow-panel outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-brand-500/40 active:scale-95"
-        aria-label="Value"
+        // The thumb is what assistive tech focuses, so it carries the name
+        // ("Letter spacing"), not a generic "Value".
+        aria-label={label || props["aria-label"] || "Value"}
       />
     </SliderPrimitive.Root>
   );

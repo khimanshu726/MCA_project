@@ -59,9 +59,11 @@ function LayersPanel({ layers, selectedLayerId, actions }) {
 
         return (
           <li key={layer.id}>
+            {/* The row is only a drag handle; selecting is the name button, so
+                no control is nested inside another and each one has a name.
+                Eye and lock stay on the row; the rarer actions open under the
+                selected layer, so the name always has room to show. */}
             <div
-              role="button"
-              tabIndex={0}
               draggable
               onDragStart={(event) => {
                 event.dataTransfer.effectAllowed = "move";
@@ -80,87 +82,92 @@ function LayersPanel({ layers, selectedLayerId, actions }) {
                 setDraggingId(null);
                 setDropTargetId(null);
               }}
-              onClick={() => actions.selectLayer(layer.id)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  actions.selectLayer(layer.id);
-                }
-              }}
-              className={`flex cursor-grab items-center gap-2 rounded-lg px-2 py-1.5 transition-colors duration-150 ${
+              className={`flex cursor-grab flex-col rounded-lg px-2 py-1.5 transition-colors duration-150 ${
                 isSelected ? "bg-ink-100" : "hover:bg-ink-50"
               } ${draggingId === layer.id ? "opacity-40" : ""} ${
                 dropTargetId === layer.id && draggingId !== layer.id ? "ring-2 ring-brand-400" : ""
               }`}
             >
-              <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white text-ink-400">
-                {layer.type === "image" ? (
-                  layer.src ? (
-                    <img src={layer.src} alt="" className="size-full object-cover" draggable={false} />
-                  ) : (
-                    <ImageIcon size={13} aria-hidden="true" />
-                  )
-                ) : layer.type === "shape" ? (
-                  <Shapes size={13} aria-hidden="true" />
-                ) : layer.type === "icon" ? (
-                  <Sparkles size={13} aria-hidden="true" />
+              <div className="flex items-center gap-2">
+                {renamingId === layer.id ? (
+                  <input
+                    autoFocus
+                    value={draftName}
+                    aria-label="Rename layer"
+                    onChange={(event) => setDraftName(event.target.value)}
+                    onBlur={() => commitRename(layer)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") commitRename(layer);
+                      if (event.key === "Escape") setRenamingId(null);
+                    }}
+                    className="min-w-0 flex-1 rounded-lg border border-brand-300 px-1.5 py-0.5 text-xs text-ink-900 focus:outline-none"
+                  />
                 ) : (
-                  <Type size={13} aria-hidden="true" />
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-label={`Select ${layer.name}`}
+                    onClick={() => actions.selectLayer(layer.id)}
+                    onDoubleClick={() => {
+                      setRenamingId(layer.id);
+                      setDraftName(layer.name);
+                    }}
+                    title="Double-click to rename"
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                  >
+                    <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white text-ink-400">
+                      {layer.type === "image" ? (
+                        layer.src ? (
+                          <img src={layer.src} alt="" className="size-full object-cover" draggable={false} />
+                        ) : (
+                          <ImageIcon size={13} aria-hidden="true" />
+                        )
+                      ) : layer.type === "shape" ? (
+                        <Shapes size={13} aria-hidden="true" />
+                      ) : layer.type === "icon" ? (
+                        <Sparkles size={13} aria-hidden="true" />
+                      ) : (
+                        <Type size={13} aria-hidden="true" />
+                      )}
+                    </span>
+                    <span
+                      className={`min-w-0 flex-1 truncate text-xs font-medium ${layer.hidden ? "text-ink-400 line-through" : "text-ink-800"}`}
+                    >
+                      {layer.name}
+                    </span>
+                  </button>
                 )}
-              </span>
 
-              {renamingId === layer.id ? (
-                <input
-                  autoFocus
-                  value={draftName}
-                  aria-label="Rename layer"
-                  onChange={(event) => setDraftName(event.target.value)}
-                  onBlur={() => commitRename(layer)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") commitRename(layer);
-                    if (event.key === "Escape") setRenamingId(null);
-                  }}
-                  onClick={(event) => event.stopPropagation()}
-                  className="min-w-0 flex-1 rounded-lg border border-brand-300 px-1.5 py-0.5 text-xs text-ink-900 focus:outline-none"
-                />
-              ) : (
-                <span
-                  className={`min-w-0 flex-1 truncate text-xs font-medium ${layer.hidden ? "text-ink-400 line-through" : "text-ink-800"}`}
-                  onDoubleClick={(event) => {
-                    event.stopPropagation();
-                    setRenamingId(layer.id);
-                    setDraftName(layer.name);
-                  }}
-                  title="Double-click to rename"
+                <IconButton
+                  label={`${layer.hidden ? "Show" : "Hide"} ${layer.name}`}
+                  onClick={() => actions.updateLayer(layer.id, { hidden: !layer.hidden })}
                 >
-                  {layer.name}
-                </span>
-              )}
+                  {layer.hidden ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
+                </IconButton>
+                <IconButton
+                  label={`${layer.locked ? "Unlock" : "Lock"} ${layer.name}`}
+                  onClick={() => actions.updateLayer(layer.id, { locked: !layer.locked })}
+                >
+                  {layer.locked ? <Lock size={13} aria-hidden="true" /> : <LockOpen size={13} aria-hidden="true" />}
+                </IconButton>
+              </div>
 
-              <IconButton
-                label={layer.hidden ? "Show layer" : "Hide layer"}
-                onClick={() => actions.updateLayer(layer.id, { hidden: !layer.hidden })}
-              >
-                {layer.hidden ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
-              </IconButton>
-              <IconButton
-                label={layer.locked ? "Unlock layer" : "Lock layer"}
-                onClick={() => actions.updateLayer(layer.id, { locked: !layer.locked })}
-              >
-                {layer.locked ? <Lock size={13} aria-hidden="true" /> : <LockOpen size={13} aria-hidden="true" />}
-              </IconButton>
-              <IconButton label="Move up" onClick={() => actions.reorderLayer(layer.id, "forward")}>
-                <ArrowUp size={13} aria-hidden="true" />
-              </IconButton>
-              <IconButton label="Move down" onClick={() => actions.reorderLayer(layer.id, "backward")}>
-                <ArrowDown size={13} aria-hidden="true" />
-              </IconButton>
-              <IconButton label="Duplicate layer" onClick={() => actions.duplicateLayer(layer.id)}>
-                <Copy size={13} aria-hidden="true" />
-              </IconButton>
-              <IconButton label="Delete layer" onClick={() => actions.removeLayer(layer.id)} disabled={layer.locked}>
-                <Trash2 size={13} aria-hidden="true" />
-              </IconButton>
+              {isSelected ? (
+                <div className="mt-1 flex items-center gap-1 pl-9">
+                  <IconButton label="Move up" onClick={() => actions.reorderLayer(layer.id, "forward")}>
+                    <ArrowUp size={13} aria-hidden="true" />
+                  </IconButton>
+                  <IconButton label="Move down" onClick={() => actions.reorderLayer(layer.id, "backward")}>
+                    <ArrowDown size={13} aria-hidden="true" />
+                  </IconButton>
+                  <IconButton label="Duplicate" onClick={() => actions.duplicateLayer(layer.id)}>
+                    <Copy size={13} aria-hidden="true" />
+                  </IconButton>
+                  <IconButton label="Delete" onClick={() => actions.removeLayer(layer.id)} disabled={layer.locked}>
+                    <Trash2 size={13} aria-hidden="true" />
+                  </IconButton>
+                </div>
+              ) : null}
             </div>
           </li>
         );

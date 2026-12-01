@@ -200,11 +200,16 @@ function DesignThumb({ design, template }) {
             : element.align === "right"
               ? element.x * w + boxW / 2
               : element.x * w;
+        // Multi-line text (a calendar column) is centred on y like the
+        // real layer: one tspan per line, stepped by the line height.
+        const lines = element.content.split("\n");
+        const lineStep = size * (element.lineHeight || 1.25);
+        const firstY = element.y * h - ((lines.length - 1) * lineStep) / 2;
         return (
           <text
             key={key}
             x={x}
-            y={element.y * h + size * 0.35}
+            y={firstY + size * 0.35}
             fontSize={size}
             fontFamily={fontStack(element.font || "Inter")}
             fontWeight={element.weight || 400}
@@ -213,7 +218,13 @@ function DesignThumb({ design, template }) {
             textAnchor={anchor}
             fill={element.color || "#17181b"}
           >
-            {element.content}
+            {lines.length === 1
+              ? element.content
+              : lines.map((lineText, index) => (
+                  <tspan key={index} x={x} dy={index === 0 ? 0 : lineStep}>
+                    {lineText || " "}
+                  </tspan>
+                ))}
           </text>
         );
       })}
