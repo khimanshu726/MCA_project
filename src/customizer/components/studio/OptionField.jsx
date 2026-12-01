@@ -126,6 +126,7 @@ function Listbox({ option, value, onChange }) {
         type="button"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
+        aria-label={`${option.label}: ${value}`}
         onClick={() => setIsOpen((open) => !open)}
         className="flex w-full items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-ink-50"
       >

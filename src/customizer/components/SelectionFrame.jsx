@@ -1,6 +1,18 @@
 import { RotateCw } from "lucide-react";
 import { HANDLES } from "../engine/geometry.js";
 
+// Compass handle ids ("ne") in words a screen reader can say.
+const HANDLE_NAMES = {
+  n: "top",
+  s: "bottom",
+  e: "right",
+  w: "left",
+  ne: "top right",
+  nw: "top left",
+  se: "bottom right",
+  sw: "bottom left",
+};
+
 const HANDLE_POSITIONS = {
   nw: { left: 0, top: 0 },
   n: { left: "50%", top: 0 },
@@ -58,7 +70,7 @@ function SelectionFrame({ layer, scale, onHandlePointerDown, onRotatePointerDown
           <button
             key={handle}
             type="button"
-            aria-label={`Resize ${handle}`}
+            aria-label={`Resize from ${HANDLE_NAMES[handle] || handle}`}
             data-handle={handle}
             onPointerDown={(event) => onHandlePointerDown(event, handle)}
             className="absolute flex size-3 items-center justify-center max-lg:size-9"

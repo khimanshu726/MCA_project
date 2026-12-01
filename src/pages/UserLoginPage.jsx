@@ -12,6 +12,9 @@ function UserLoginPage() {
   // "Login" from the header lands on Home, while an interrupted attempt to
   // reach /account, /wishlist, /checkout, etc. resumes there.
   const destination = location.state?.from || "/";
+  // The design studio sends people here to keep their design on every
+  // device; it promises a quick phone code, so that comes first.
+  const preferPhone = location.state?.method === "phone";
 
   if (!isLoading && isAuthenticated) {
     return <Navigate to={destination} replace />;
@@ -20,10 +23,14 @@ function UserLoginPage() {
   return (
     <AuthSplitShell
       eyebrow="Welcome back!"
-      title="Login to your account"
-      subtitle="Sign in to pick up your saved cart, delivery details, and print-ready orders."
+      title={preferPhone ? "Keep your design on every device" : "Login to your account"}
+      subtitle={
+        preferPhone
+          ? "Enter your mobile number and we'll text you a code. Your design is waiting for you."
+          : "Sign in to pick up your saved cart, delivery details, and print-ready orders."
+      }
     >
-      <CustomerLoginCard destination={destination} />
+      <CustomerLoginCard destination={destination} preferPhone={preferPhone} />
     </AuthSplitShell>
   );
 }

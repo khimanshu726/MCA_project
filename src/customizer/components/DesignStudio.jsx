@@ -11,6 +11,7 @@ import { MORE_PANEL, RAIL_ITEMS, StudioPanel, StudioRail } from "./studio/Studio
 import StudioBuyBar from "./studio/StudioBuyBar.jsx";
 import StartHereCard from "./studio/StartHereCard.jsx";
 import { designsForTemplate } from "../designLibrary.js";
+import { whatsappUrl } from "../../config/business";
 import PreviewDialog from "./studio/PreviewDialog.jsx";
 import Dialog from "../../components/ui/Dialog.jsx";
 import Toast from "../../components/ui/Toast.jsx";
@@ -441,17 +442,20 @@ function DesignStudio({
     return () => clearTimeout(timer);
   }, [design, isAuthenticated, isDirty, visibleLayerCount, saveToServer]);
 
+  // Guests: the design is already kept on this device, so Save takes them to
+  // the quick phone sign-in that keeps it on every device (and back here).
+  // On phones this is the only route, as the app bar's nudge has no room.
+  const handleSignIn = useCallback(
+    () => navigate("/login", { state: { from: `/customize/${product.id}`, method: "phone" } }),
+    [navigate, product.id],
+  );
   const handleSave = useCallback(() => {
     if (!isAuthenticated) {
-      pushToast({ type: "error", message: "Sign in to save designs to your account." });
+      handleSignIn();
       return;
     }
     saveToServer({ silent: false });
-  }, [isAuthenticated, pushToast, saveToServer]);
-  const handleSignIn = useCallback(
-    () => navigate("/login", { state: { from: `/customize/${product.id}` } }),
-    [navigate, product.id],
-  );
+  }, [isAuthenticated, handleSignIn, saveToServer]);
   const handlePreviewOpen = useCallback(() => setIsPreviewOpen(true), []);
   const handlePreviewClose = useCallback(() => setIsPreviewOpen(false), []);
   const handleToggleGrid = useCallback(() => setShowGrid((value) => !value), []);
@@ -538,6 +542,7 @@ function DesignStudio({
             isAuthenticated={isAuthenticated}
             draftSavedAt={draftSavedAt}
             onSignIn={handleSignIn}
+            helpUrl={whatsappUrl(`Hi Elite Impressions, I need help designing my ${product.name}.`)}
           />
         }
         buyBar={
