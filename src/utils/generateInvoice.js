@@ -1,3 +1,5 @@
+import { BUSINESS } from "../config/business";
+
 const currency = (value) => `Rs. ${Number(value || 0).toFixed(2)}`;
 
 /**
@@ -19,7 +21,22 @@ export async function generateInvoicePdf(order) {
   doc.setFont("helvetica", "normal");
   doc.text("Tax Invoice", 547 - marginX, y, { align: "right" });
 
-  y += 20;
+  // Who is selling: a GST invoice names the supplier's legal name, address
+  // and GSTIN (the trade name alongside).
+  y += 18;
+  doc.setFontSize(9);
+  const sellerLines = [
+    `Sold by ${BUSINESS.gstTradeName} (${BUSINESS.gstLegalName})`,
+    BUSINESS.addressDisplay,
+    BUSINESS.gstin ? `GSTIN ${BUSINESS.gstin}` : null,
+  ].filter(Boolean);
+  sellerLines.forEach((line) => {
+    doc.text(line, marginX, y);
+    y += 12;
+  });
+  doc.setFontSize(10);
+
+  y += 2;
   doc.setDrawColor(200);
   doc.line(marginX, y, 547, y);
   y += 28;

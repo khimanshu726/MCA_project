@@ -200,3 +200,23 @@ describe("shipping and refund pages", () => {
     expect(screen.getByText(/5–7 working days/)).toBeInTheDocument();
   });
 });
+
+describe("the shop's GSTIN", () => {
+  it("is a valid Bihar GSTIN", async () => {
+    const { BUSINESS } = await import("../config/business");
+    const { validateGstin } = await import("../utils/gst");
+    const result = validateGstin(BUSINESS.gstin);
+    expect(result.valid).toBe(true);
+    expect(result.stateCode).toBe("10");
+  });
+
+  it("is shown in the footer", async () => {
+    const { default: SiteFooter } = await import("../components/SiteFooter");
+    render(
+      <MemoryRouter>
+        <SiteFooter />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/GSTIN 10ADTPM9552H1Z8/)).toBeInTheDocument();
+  });
+});

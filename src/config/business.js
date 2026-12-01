@@ -19,9 +19,9 @@ export const BUSINESS = {
   // supplier's legal name; the trade name is shown alongside it.
   gstLegalName: "Har Kishore Mishra",
   gstTradeName: "Bihar Press",
-  // The GSTIN, shown in the footer once filled in (schools ask for it on
-  // invoices). Left empty until the business provides it.
-  gstin: "",
+  // The GSTIN (state code 10 = Bihar), shown in the footer and on invoices.
+  // Must match SELLER_GSTIN on the server.
+  gstin: "10ADTPM9552H1Z8",
   url: "https://eliteimpressions.co.in",
   // The inbox the shop actually reads. The previous address used a domain
   // (elite-empressions.com) that does not exist, so customer mail never arrived.

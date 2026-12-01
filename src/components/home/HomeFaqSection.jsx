@@ -130,11 +130,11 @@ const FAQS = [
     a: (
       <>
         Yes. Every order has an invoice you can download from its page in{" "}
-        <Link to="/account/orders">your orders</Link>. Need your school or business name and GSTIN on it? Tell us on
-        WhatsApp before we print.
+        <Link to="/account/orders">your orders</Link>, with our GSTIN ({BUSINESS.gstin}). Need your school or
+        business name and GSTIN on it? Tell us on WhatsApp before we print.
       </>
     ),
-    text: "Yes. Every order has an invoice you can download from its page in your orders. Need your school or business name and GSTIN on it? Tell us on WhatsApp before we print.",
+    text: `Yes. Every order has an invoice you can download from its page in your orders, with our GSTIN (${BUSINESS.gstin}). Need your school or business name and GSTIN on it? Tell us on WhatsApp before we print.`,
   },
   {
     q: "Where are you located?",
