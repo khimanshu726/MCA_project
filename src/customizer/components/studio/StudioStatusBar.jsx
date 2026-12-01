@@ -11,7 +11,7 @@ import { AlertTriangle, CheckCircle2, ChevronUp } from "lucide-react";
  * selected. This is also what replaced the body-copy paragraph that used to
  * sit under the editor, which was the most page-like artifact in the studio.
  */
-function StudioStatusBar({ template, validation, layerCount }) {
+function StudioStatusBar({ template, validation, layerCount, isEmpty = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const popoverRef = useRef(null);
 
@@ -40,14 +40,15 @@ function StudioStatusBar({ template, validation, layerCount }) {
   }, [hasIssues]);
 
   const tone = errors.length > 0 ? "danger" : warnings.length > 0 ? "gold" : "sage";
-  const toneClasses = {
+  const toneClasses = isEmpty ? "text-ink-400" : {
     danger: "text-danger-600 hover:bg-danger-100/50",
     gold: "text-gold-500 hover:bg-gold-500/10",
     sage: "text-sage-500",
   }[tone];
 
-  const label =
-    errors.length > 0
+  const label = isEmpty
+    ? "Add text or artwork to start"
+    : errors.length > 0
       ? `${errors.length} ${errors.length === 1 ? "error" : "errors"}`
       : warnings.length > 0
         ? `${warnings.length} ${warnings.length === 1 ? "warning" : "warnings"}`
@@ -72,7 +73,7 @@ function StudioStatusBar({ template, validation, layerCount }) {
         >
           {hasIssues ? (
             <AlertTriangle size={12} aria-hidden="true" />
-          ) : (
+          ) : isEmpty ? null : (
             <CheckCircle2 size={12} aria-hidden="true" />
           )}
           {label}

@@ -7,7 +7,8 @@ import StudioCanvas from "./studio/StudioCanvas.jsx";
 import StudioStatusBar from "./studio/StudioStatusBar.jsx";
 import StudioInspector from "./studio/StudioInspector.jsx";
 import StudioSheet from "./studio/StudioSheet.jsx";
-import { RAIL_ITEMS, StudioPanel, StudioRail } from "./studio/StudioSidebar.jsx";
+import { MORE_PANEL, RAIL_ITEMS, StudioPanel, StudioRail } from "./studio/StudioSidebar.jsx";
+import StudioBuyBar from "./studio/StudioBuyBar.jsx";
 import PreviewDialog from "./studio/PreviewDialog.jsx";
 import Dialog from "../../components/ui/Dialog.jsx";
 import Toast from "../../components/ui/Toast.jsx";
@@ -25,6 +26,12 @@ import { uploadDesignAssetRemote } from "../../api/designsApi.js";
 import { useDesigns } from "../../hooks/useDesigns.js";
 import { useCart } from "../../hooks/useCart.js";
 import { useToast } from "../../hooks/useToast.js";
+
+// Signed-in customers' designs save to My Designs this long after they stop
+// editing, so a design is never only in one browser.
+const SERVER_AUTOSAVE_MS = 4000;
+// The sheet that shows the product (options, quantity, change product) on phones.
+const PRODUCT_PANEL = "product";
 
 const optionsSummaryText = (design, template, product) => {
   const parts = template.options
@@ -78,9 +85,20 @@ function DesignStudio({
   const [showDraftNotice, setShowDraftNotice] = useState(recoveredDraft);
   const [showEmptyState, setShowEmptyState] = useState(true);
   const [isPickingProduct, setIsPickingProduct] = useState(false);
+  // "saved" | "saving" | "error" | null: what has happened on the server.
+  const [saveStatus, setSaveStatus] = useState(initialDesignId ? "saved" : null);
+  // A confirmation shown in the studio (switching product, leaving), instead
+  // of the browser's own confirm box.
+  const [pendingConfirm, setPendingConfirm] = useState(null);
   const replaceInputRef = useRef(null);
 
-  useAutosave({ productId: product.id, design, isDirty });
+  const { draftSavedAt } = useAutosave({ productId: product.id, design, isDirty });
+
+  const visibleLayerCount = useMemo(
+    () =>
+      Object.values(design.sides).reduce((count, side) => count + side.layers.filter((layer) => !layer.hidden).length, 0),
+    [design],
+  );
 
   // Print validation walks every layer on every side doing real geometry, so
   // it must not run synchronously per pointermove. Deferring lets drags stay
@@ -90,6 +108,10 @@ function DesignStudio({
     () => validateDesignForPrint(deferredDesign, template),
     [deferredDesign, template],
   );
+  // An empty design is how every design starts, not an error: the status bar
+  // only reports problems once there is something on the canvas. Buying an
+  // empty design is still stopped (and explained) at Add to cart / Buy now.
+  const statusValidation = visibleLayerCount === 0 ? { errors: [], warnings: [] } : validation;
 
   const addImageLayers = useCallback(
     async (images) => {
@@ -379,14 +401,54 @@ function DesignStudio({
     runCheckoutHandoff("buynow");
   }, [design, template, runCheckoutHandoff]);
 
+  const keptWhere = isAuthenticated ? "saved in My Designs" : "kept as a draft on this device";
   const handleBack = useCallback(() => {
-    if (isDirty && !window.confirm("Leave the studio? Your unsaved changes are kept as a draft.")) {
+    const leave = () => navigate(`/products/${product.id}`);
+    if (!isDirty) {
+      leave();
       return;
     }
-    navigate(`/products/${product.id}`);
-  }, [isDirty, navigate, product.id]);
+    setPendingConfirm({
+      title: "Leave the design studio?",
+      body: `Your design for ${product.name} is ${keptWhere}, so you can come back to it.`,
+      confirmLabel: "Leave",
+      onConfirm: leave,
+    });
+  }, [isDirty, navigate, product.id, product.name, keptWhere]);
 
-  const handleSave = useCallback(() => persistDesign(), [persistDesign]);
+  // Saving reports its real outcome, for the status next to the design name.
+  const persistRef = useRef(persistDesign);
+  persistRef.current = persistDesign;
+  const inFlightRef = useRef(null);
+  const saveToServer = useCallback(async ({ silent }) => {
+    await inFlightRef.current;
+    setSaveStatus("saving");
+    inFlightRef.current = persistRef.current({ silent });
+    const saved = await inFlightRef.current;
+    inFlightRef.current = null;
+    setSaveStatus(saved ? "saved" : "error");
+    return saved;
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || !isDirty || visibleLayerCount === 0) {
+      return undefined;
+    }
+    const timer = setTimeout(() => saveToServer({ silent: true }), SERVER_AUTOSAVE_MS);
+    return () => clearTimeout(timer);
+  }, [design, isAuthenticated, isDirty, visibleLayerCount, saveToServer]);
+
+  const handleSave = useCallback(() => {
+    if (!isAuthenticated) {
+      pushToast({ type: "error", message: "Sign in to save designs to your account." });
+      return;
+    }
+    saveToServer({ silent: false });
+  }, [isAuthenticated, pushToast, saveToServer]);
+  const handleSignIn = useCallback(
+    () => navigate("/login", { state: { from: `/customize/${product.id}` } }),
+    [navigate, product.id],
+  );
   const handlePreviewOpen = useCallback(() => setIsPreviewOpen(true), []);
   const handlePreviewClose = useCallback(() => setIsPreviewOpen(false), []);
   const handleToggleGrid = useCallback(() => setShowGrid((value) => !value), []);
@@ -402,17 +464,31 @@ function DesignStudio({
   const handleSelectProduct = useCallback(
     (nextId) => {
       setIsPickingProduct(false);
-      if (nextId !== product.id) {
-        // Switching product remounts the studio and drops undo history, so
-        // don't do it silently over unsaved work.
-        if (isDirty && !window.confirm("Switch product? Your current design is kept as a draft for this product.")) {
-          return;
-        }
-        onProductChange?.(nextId);
+      if (nextId === product.id) {
+        return;
       }
+      const switchProduct = () => {
+        setActivePanel(null);
+        onProductChange?.(nextId);
+      };
+      if (!isDirty) {
+        switchProduct();
+        return;
+      }
+      // Switching product starts a new canvas, so say what happens to this
+      // design. (This used to be the browser's confirm box, which some
+      // browsers and assistive tools dismiss, leaving the product unchanged.)
+      const nextName = products.find((item) => item.id === nextId)?.name || "the other product";
+      setPendingConfirm({
+        title: `Switch to ${nextName}?`,
+        body: `Your design for ${product.name} is ${keptWhere}. Open it again from this product any time.`,
+        confirmLabel: "Switch product",
+        onConfirm: switchProduct,
+      });
     },
-    [product.id, isDirty, onProductChange],
+    [product.id, product.name, isDirty, onProductChange, products, keptWhere],
   );
+  const handleOpenProductDetails = useCallback(() => setActivePanel(PRODUCT_PANEL), []);
   const handleAddFirstText = useCallback(() => {
     const layer = createTextLayer({ template });
     layer.height = measureTextLayerHeight(layer);
@@ -421,10 +497,17 @@ function DesignStudio({
 
   const sheetTitle = selectedLayer
     ? "Properties"
-    : RAIL_ITEMS.find((item) => item.id === activePanel)?.label || "";
+    : activePanel === PRODUCT_PANEL
+      ? "Product"
+      : activePanel === MORE_PANEL.id
+        ? MORE_PANEL.label
+        : RAIL_ITEMS.find((item) => item.id === activePanel)?.label || "";
+  const showProductSheet = !selectedLayer && activePanel === PRODUCT_PANEL;
 
   return (
-    <>
+    // studio-scope reaches the dialogs too (preview, confirmations), which sit
+    // outside the shell; display:contents keeps it out of the layout.
+    <div className="studio-scope contents">
       <StudioShell
         appBar={
           <StudioAppBar
@@ -445,6 +528,20 @@ function DesignStudio({
             onSave={handleSave}
             onAddToCart={handleAddToCart}
             onBuyNow={handleBuyNow}
+            saveStatus={saveStatus}
+            isAuthenticated={isAuthenticated}
+            draftSavedAt={draftSavedAt}
+            onSignIn={handleSignIn}
+          />
+        }
+        buyBar={
+          <StudioBuyBar
+            product={product}
+            quantity={quantity}
+            onOpenDetails={handleOpenProductDetails}
+            onAddToCart={handleAddToCart}
+            onBuyNow={handleBuyNow}
+            isExporting={isExporting}
           />
         }
         rail={
@@ -511,7 +608,12 @@ function DesignStudio({
           />
         }
         statusBar={
-          <StudioStatusBar template={template} validation={validation} layerCount={activeSide.layers.length} />
+          <StudioStatusBar
+            template={template}
+            validation={statusValidation}
+            isEmpty={visibleLayerCount === 0}
+            layerCount={activeSide.layers.length}
+          />
         }
         sheet={
           <StudioSheet
@@ -519,7 +621,7 @@ function DesignStudio({
             title={sheetTitle}
             onClose={selectedLayer ? () => actions.selectLayer(null) : handleClosePanel}
           >
-            {selectedLayer ? (
+            {selectedLayer || showProductSheet ? (
               <StudioInspector
                 bare
                 product={product}
@@ -551,6 +653,7 @@ function DesignStudio({
                 isAddingImage={isAddingImage}
                 recentUploads={uploads}
                 onReuseUpload={handleReuseUpload}
+                onSelectPanel={setActivePanel}
               />
             )}
           </StudioSheet>
@@ -560,8 +663,8 @@ function DesignStudio({
       <Toast toast={toast} onDismiss={dismiss} placement="top-center" />
 
       {showDraftNotice && (
-        <div className="fixed left-1/2 top-16 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl bg-white px-4 py-2 text-sm text-ink-700 shadow-overlay">
-          <span>Recovered your unsaved work.</span>
+        <div className="fixed left-1/2 top-16 z-40 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-xl bg-white px-4 py-2 text-sm text-ink-700 shadow-overlay">
+          <span>We restored the design you were working on.</span>
           <button
             type="button"
             onClick={() => {
@@ -591,7 +694,44 @@ function DesignStudio({
         onChange={handleReplaceImage}
       />
 
-      <PreviewDialog open={isPreviewOpen} onClose={handlePreviewClose} design={design} template={template} />
+      <PreviewDialog
+        open={isPreviewOpen}
+        onClose={handlePreviewClose}
+        design={design}
+        template={template}
+        product={product}
+      />
+
+      <Dialog
+        open={Boolean(pendingConfirm)}
+        onClose={() => setPendingConfirm(null)}
+        title={pendingConfirm?.title}
+        size="md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setPendingConfirm(null)}
+              className="rounded-lg bg-ink-100 px-4 py-2 text-xs font-semibold text-ink-800 transition-colors hover:bg-ink-200"
+            >
+              Stay here
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const confirm = pendingConfirm?.onConfirm;
+                setPendingConfirm(null);
+                confirm?.();
+              }}
+              className="rounded-lg bg-brand-500 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-600"
+            >
+              {pendingConfirm?.confirmLabel}
+            </button>
+          </>
+        }
+      >
+        <p className="text-sm leading-relaxed text-ink-700">{pendingConfirm?.body}</p>
+      </Dialog>
 
       <Dialog
         open={Boolean(validationResult)}
@@ -632,7 +772,7 @@ function DesignStudio({
           ))}
         </ul>
       </Dialog>
-    </>
+    </div>
   );
 }
 

@@ -66,11 +66,9 @@ function ProductPickerPanel({ products, value, isLoading, onSelect, onBack }) {
         </div>
       </div>
 
-      <div
-        role="listbox"
-        aria-label="Products"
-        className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-2 pb-4"
-      >
+      {/* Plain buttons in a list (not listbox options), so every product is
+          reachable with Tab and chosen with Enter or Space. */}
+      <div aria-label="Products" className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-2 pb-4">
         {isLoading ? (
           <div className="flex flex-col gap-2 px-2">
             {Array.from({ length: 5 }).map((_, index) => (
@@ -94,15 +92,24 @@ function ProductPickerPanel({ products, value, isLoading, onSelect, onBack }) {
                 <li key={product.id}>
                   <button
                     type="button"
-                    role="option"
-                    aria-selected={isSelected}
+                    aria-current={isSelected ? "true" : undefined}
                     onClick={() => onSelect(product.id)}
-                    className={`flex w-full items-start gap-2.5 rounded-lg p-2 text-left transition-colors duration-150 ${
+                    className={`flex w-full items-start gap-2.5 rounded-lg p-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brand-500 ${
                       isSelected ? "bg-ink-100" : "hover:bg-ink-50"
                     }`}
                   >
-                    <span className="size-10 shrink-0 overflow-hidden rounded-lg bg-white">
-                      <ResponsiveImage src={product.images?.[0]} alt="" aspectClassName="ratio-square" width={40} />
+                    <span className="size-10 shrink-0 overflow-hidden rounded-lg bg-ink-50">
+                      {/* Loaded straight away: lazy images inside this
+                          scrolling panel often never started, leaving rows
+                          without a thumbnail. */}
+                      <ResponsiveImage
+                        src={product.images?.[0]}
+                        alt=""
+                        aspectClassName="ratio-square"
+                        width={80}
+                        fit="contain"
+                        priority
+                      />
                     </span>
 
                     {/* Three bands, so nothing has to share a line and
@@ -116,11 +123,14 @@ function ProductPickerPanel({ products, value, isLoading, onSelect, onBack }) {
                       </span>
                       <span className="truncate text-xs text-ink-400">{product.category}</span>
                       <span className="flex flex-wrap items-center gap-1.5">
+                        {/* A per-piece price alone reads as a mistake
+                            ("from ₹2"), so the minimum order goes with it. */}
                         <span className="text-xs text-ink-500">
-                          from{" "}
                           <span className="font-semibold text-ink-900">
                             {currencyFormatter.format(product.price)}
-                          </span>
+                          </span>{" "}
+                          each
+                          {product.minimumOrderQty > 1 ? ` · min ${product.minimumOrderQty}` : ""}
                         </span>
                         {product.badge ? (
                           <Badge tone="brand" className="whitespace-nowrap">

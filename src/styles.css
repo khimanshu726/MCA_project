@@ -3062,11 +3062,15 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+/* In the lowest cascade layer, so a Tailwind text-size utility (design
+   studio) still wins over it; storefront controls still inherit the font. */
+@layer storefront-base {
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
 }
 
 .primary-button,

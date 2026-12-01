@@ -22,6 +22,10 @@ const PRODUCTS = [
   { id: "photo-mug", name: "Custom Photo Mug", category: "Photo Gifts", price: 9, images: [] },
 ];
 
+// Products are plain buttons (reachable with Tab), not listbox options.
+const productButtons = () =>
+  screen.getAllByRole("button").filter((button) => button.textContent.includes(" each"));
+
 const renderPicker = (overrides = {}) => {
   const props = {
     products: PRODUCTS,
@@ -39,17 +43,19 @@ describe("ProductPickerPanel", () => {
   it("lists every product with its price and category", () => {
     renderPicker();
 
-    const options = screen.getAllByRole("option");
+    const options = productButtons();
     expect(options).toHaveLength(3);
     expect(within(options[0]).getByText("Classic Visiting Card")).toBeInTheDocument();
     expect(within(options[0]).getByText("Visiting Cards")).toBeInTheDocument();
     expect(within(options[0]).getByText(/18/)).toBeInTheDocument();
+    expect(options[0].tagName).toBe("BUTTON");
+    expect(options[0]).not.toHaveAttribute("role");
   });
 
   it("marks the current product as selected", () => {
     renderPicker();
 
-    const selected = screen.getAllByRole("option").filter((o) => o.getAttribute("aria-selected") === "true");
+    const selected = productButtons().filter((o) => o.getAttribute("aria-current") === "true");
     expect(selected).toHaveLength(1);
     expect(within(selected[0]).getByText("Storefront Banner")).toBeInTheDocument();
   });
@@ -59,11 +65,11 @@ describe("ProductPickerPanel", () => {
     const search = screen.getByLabelText("Search products");
 
     fireEvent.change(search, { target: { value: "mug" } });
-    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(productButtons()).toHaveLength(1);
     expect(screen.getByText("Custom Photo Mug")).toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: "banners" } });
-    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(productButtons()).toHaveLength(1);
     expect(screen.getByText("Storefront Banner")).toBeInTheDocument();
   });
 
@@ -72,7 +78,7 @@ describe("ProductPickerPanel", () => {
 
     fireEvent.change(screen.getByLabelText("Search products"), { target: { value: "zzzz" } });
 
-    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    expect(screen.queryAllByText(/ each/)).toHaveLength(0);
     expect(screen.getByText("No products found")).toBeInTheDocument();
   });
 
@@ -96,7 +102,7 @@ describe("ProductPickerPanel", () => {
   it("renders skeletons while the product list loads", () => {
     renderPicker({ isLoading: true });
 
-    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    expect(screen.queryAllByText(/ each/)).toHaveLength(0);
   });
 
   it("never portals outside its container", () => {
@@ -106,7 +112,7 @@ describe("ProductPickerPanel", () => {
 
     // Everything the picker renders must live inside the element it was
     // mounted into — that containment is the whole point of the rewrite.
-    for (const option of within(baseElement).getAllByRole("option")) {
+    for (const option of within(baseElement).getAllByRole("button")) {
       expect(container.contains(option)).toBe(true);
     }
   });

@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Seo from "../components/Seo";
 import DesignStudio from "../customizer/components/DesignStudio.jsx";
-import { getTemplateForProduct } from "../customizer/templates.js";
+import StudioLoading from "../customizer/components/studio/StudioLoading.jsx";
+import { getTemplateForProduct, isCustomizableProduct } from "../customizer/templates.js";
 import { loadDraft } from "../customizer/hooks/useAutosave.js";
 import { getDesignById } from "../api/designsApi.js";
 import { useProducts } from "../hooks/useProducts";
@@ -25,7 +26,9 @@ function CustomizePage() {
   const designId = searchParams.get("design");
 
   const { data: productsData, isLoading: isListLoading } = useProducts({ limit: 100 });
-  const items = productsData?.items ?? [];
+  // Only products with a canvas of their own: ready-made designs in a
+  // collection (wedding cards, framed artworks) are ordered as they are.
+  const items = useMemo(() => (productsData?.items ?? []).filter(isCustomizableProduct), [productsData]);
 
   const [selectedProductId, setSelectedProductId] = useState(productId || "");
 
@@ -33,12 +36,20 @@ function CustomizePage() {
     if (productId) {
       setSelectedProductId(productId);
     } else if (!selectedProductId && items.length > 0) {
-      setSelectedProductId(items[0].id);
+      // With no product in the URL, start on a visiting card: the most
+      // common thing people design, rather than whatever sorts first.
+      const start = items.find((item) => item.category === "Visiting Cards") || items[0];
+      setSelectedProductId(start.id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId, items]);
 
-  const { data: selectedProduct, isLoading: isProductLoading } = useProduct(selectedProductId);
+  const {
+    data: selectedProduct,
+    isLoading: isProductLoading,
+    isError: isProductError,
+    refetch: refetchProduct,
+  } = useProduct(selectedProductId);
 
   const savedDesignQuery = useQuery({
     queryKey: ["design", designId],
@@ -52,24 +63,15 @@ function CustomizePage() {
     navigate(`/customize/${nextId}`, { replace: true });
   };
 
-  if (isListLoading || (selectedProductId && isProductLoading && !selectedProduct)) {
-    return (
-      <main className="page-stack">
-        <section className="section-panel">
-          <p className="section-copy">Loading the design studio&hellip;</p>
-        </section>
-      </main>
-    );
+  // The studio opens as soon as its own product is known; the product list
+  // (only needed for switching) keeps loading in the picker.
+  const waitingForProduct = selectedProductId ? isProductLoading && !selectedProduct : isListLoading;
+  if (waitingForProduct) {
+    return <StudioLoading message="Loading the design studio…" />;
   }
 
   if (designId && savedDesignQuery.isLoading) {
-    return (
-      <main className="page-stack">
-        <section className="section-panel">
-          <p className="section-copy">Opening your saved design&hellip;</p>
-        </section>
-      </main>
-    );
+    return <StudioLoading message="Opening your saved design…" />;
   }
 
   const template = getTemplateForProduct(selectedProduct);
@@ -81,7 +83,18 @@ function CustomizePage() {
     return (
       <main className="page-stack">
         <section className="section-panel">
-          <p className="section-copy">Select a product to start designing.</p>
+          {isProductError ? (
+            <>
+              <p className="section-copy">We couldn&rsquo;t load this product just now.</p>
+              <div className="action-row">
+                <button type="button" className="primary-button" onClick={() => refetchProduct()}>
+                  Try again
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="section-copy">Select a product to start designing.</p>
+          )}
         </section>
       </main>
     );
