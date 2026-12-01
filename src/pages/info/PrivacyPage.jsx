@@ -58,6 +58,7 @@ function PrivacyPage() {
         <li>Our email provider, for order emails.</li>
         <li>Courier partners, who receive your name, address and phone number to deliver.</li>
         <li>Our website hosting and database providers.</li>
+        <li>Google Maps, which shows our shop on the contact page; Google sees that the map was loaded.</li>
       </ul>
 
       <h2>Your files and photos</h2>

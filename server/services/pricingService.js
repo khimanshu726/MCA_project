@@ -6,4 +6,5 @@ import { computePricing } from "../../src/utils/pricingCore.js";
 // coupon: null | an already-validated coupon record ({ type, value, maxDiscount }).
 // The math lives in src/utils/pricingCore.js, shared with the browser so the
 // estimate a customer sees can't drift from what the server charges.
-export const computeCartPricing = (items = [], coupon = null) => computePricing(items, coupon, pricingConfig);
+export const computeCartPricing = (items = [], coupon = null, options = {}) =>
+  computePricing(items, coupon, pricingConfig, options);

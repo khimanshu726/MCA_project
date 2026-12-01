@@ -16,6 +16,8 @@ const STATIC_ROUTES = [
   { path: "/faq", priority: "0.5" },
   { path: "/privacy", priority: "0.2" },
   { path: "/terms", priority: "0.2" },
+  { path: "/shipping", priority: "0.3" },
+  { path: "/refunds", priority: "0.3" },
 ];
 
 const escapeXml = (value) =>
@@ -34,7 +36,7 @@ const urlEntry = ({ loc, lastmod, priority }) =>
 export const getSitemap = async (_req, res) => {
   try {
     const [products, collections] = await Promise.all([
-      Product.find({ status: "active" }, { id: 1, updatedAt: 1 }).lean(),
+      Product.find({ status: "active" }, { id: 1, slug: 1, updatedAt: 1 }).lean(),
       Collection.find({ status: "active" }, { slug: 1, updatedAt: 1 }).lean(),
     ]);
 
@@ -46,7 +48,7 @@ export const getSitemap = async (_req, res) => {
         priority: "0.8",
       })),
       ...products.map((product) => ({
-        loc: `${SITE_URL}/products/${product.id}`,
+        loc: `${SITE_URL}/products/${product.slug || product.id}`,
         lastmod: product.updatedAt ? new Date(product.updatedAt).toISOString().slice(0, 10) : null,
         priority: "0.7",
       })),

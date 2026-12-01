@@ -6,6 +6,7 @@ import { useRecentSearches } from "../hooks/useRecentSearches";
 import { buildSearchDocument, searchDocuments, getHighlightSegments } from "../utils/productSearch";
 import { getOptimizedImageUrl } from "../utils/imageUrl";
 import { POPULAR_SEARCHES, EMPTY_STATE_SUGGESTIONS } from "../config/searchSuggestions";
+import { productPath } from "../utils/productPath";
 
 // Stable fallback so memoised values depending on the list don't recompute
 // on every render while the query is still loading.
@@ -65,7 +66,7 @@ function SearchAutocomplete({ searchTerm, onSearchTermChange }) {
       onSearchTermChange(product.name);
       addRecentSearch(product.name);
       setIsOpen(false);
-      navigate(`/products/${product.id}`);
+      navigate(productPath(product));
     },
     [navigate, onSearchTermChange, addRecentSearch],
   );

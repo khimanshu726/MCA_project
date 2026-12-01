@@ -353,6 +353,9 @@ function InstitutionsPage() {
         <div className="hero-copy">
           <p className="eyebrow">For Schools, Universities &amp; Colleges</p>
           <h1>Institutional print supplies, sorted for the academic year.</h1>
+          <p className="hero-cinematic-hindi" lang="hi">
+            स्कूल और कॉलेज की छपाई — आईडी कार्ड, रजिस्टर, डायरी, प्रमाण पत्र
+          </p>
           <p className="section-copy">
             Question papers, attendance and general registers, service books, and answer booklets —
             printed to institutional formats, in bulk, with secure handling. Buy standard items

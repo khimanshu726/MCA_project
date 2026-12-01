@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ShieldCheck, Truck, Store, Clock, MessageCircle } from "lucide-react";
+import { ShieldCheck, Truck, Store, Clock, MessageCircle, BadgeCheck } from "lucide-react";
 import { whatsappUrl } from "../config/business";
 import Seo, { SITE_URL } from "../components/Seo";
 import AddToCartButton from "../components/AddToCartButton";
 import PhotoCapsule from "../components/PhotoCapsule";
+import CardDetailsForm from "../components/CardDetailsForm";
+import DeliveryEstimate from "../components/DeliveryEstimate";
 import BuyNowButton from "../components/BuyNowButton";
 import ProductGallery from "../components/ProductGallery";
 import ProductRail from "../components/cart/ProductRail";
@@ -25,6 +27,9 @@ import {
 } from "../utils/productAvailability";
 import { getUnitPrice } from "../utils/tierPricing";
 import { formatLeadTime } from "../utils/leadTime";
+import { productPath } from "../utils/productPath";
+import { categoryFamily, categoryLabel, parentCategory } from "../data";
+import { getTemplateForProduct, isCustomizableProduct } from "../customizer/templates";
 
 const currencyFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -36,8 +41,30 @@ const fmt = (value) => currencyFormatter.format(value || 0);
 const TRUST = [
   { icon: ShieldCheck, label: "Secure checkout", detail: "Encrypted payments" },
   { icon: Truck, label: "Pan-India shipping", detail: "+ local delivery in Purnia" },
-  { icon: Store, label: "Store pickup", detail: "At our Purnia shop" },
+  { icon: Store, label: "Free store pickup", detail: "Manjhili Chowk, Purnia" },
 ];
+
+// Wedding and event cards carry names, dates and venues; a proof before
+// printing is what makes ordering them online feel safe.
+const PROOF_CATEGORIES = new Set(categoryFamily("Invitations"));
+
+/** "Invitations › Wedding Cards" for a sub-category, else the menu name. */
+const categoryTrail = (category) => {
+  const parent = parentCategory(category);
+  return parent && parent !== category
+    ? `${categoryLabel(parent)} › ${categoryLabel(category)}`
+    : categoryLabel(category);
+};
+
+/** Size and printed sides from the product's print template, if it has one. */
+const printSpecs = (product) => {
+  if (!isCustomizableProduct(product)) return [];
+  const template = getTemplateForProduct(product);
+  if (!template?.trim) return [];
+  const specs = [`Size ${template.trim.width} × ${template.trim.height} mm`];
+  if (template.sides?.length > 1) specs.push(`Printed ${template.sides.map((side) => side.label).join(" + ")}`);
+  return specs;
+};
 
 // Price with MRP + discount so the value reads at a glance. Rendered twice on
 // phones (the summary above the gallery and, visually hidden, in the buy
@@ -188,7 +215,7 @@ function ProductDetailPage() {
       "@type": "Offer",
       priceCurrency: "INR",
       price: product.price,
-      url: `${SITE_URL}/products/${product.id}`,
+      url: `${SITE_URL}${productPath(product)}`,
       availability: outOfStock ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
     },
   };
@@ -198,7 +225,7 @@ function ProductDetailPage() {
       <Seo
         title={product.name}
         description={product.description}
-        path={`/products/${product.id}`}
+        path={productPath(product)}
         image={product.images?.[0]}
         type="product"
         jsonLd={productJsonLd}
@@ -234,7 +261,7 @@ function ProductDetailPage() {
             </Link>
           ) : (
             <Link className="eyebrow detail-category-link" to={`/products?category=${encodeURIComponent(product.category)}`}>
-              {product.category}
+              {categoryTrail(product.category)}
             </Link>
           )}
           <h1 className="detail-title">{product.name}</h1>
@@ -295,6 +322,7 @@ function ProductDetailPage() {
                 <PhotoCapsule product={product} size="lg" />
               </div>
             ) : null}
+            {PROOF_CATEGORIES.has(product.category) ? <CardDetailsForm product={product} /> : null}
             {showStepper ? (
               <div className="detail-qty-row">
                 <span className="detail-qty-label">Quantity</span>
@@ -308,6 +336,12 @@ function ProductDetailPage() {
                 />
               </div>
             ) : null}
+            {/* What the chosen quantity costs, not just the price of one. */}
+            {quantity > 1 ? (
+              <p className="detail-line-total" aria-live="polite">
+                {fmt(unitPrice)} × {quantity} = <strong>{fmt(unitPrice * quantity)}</strong>
+              </p>
+            ) : null}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <AddToCartButton
                 product={product}
@@ -318,7 +352,24 @@ function ProductDetailPage() {
               />
               <BuyNowButton product={product} quantity={quantity} size="lg" className="w-full" />
             </div>
+            <p className="detail-pay-badges" aria-label="Ways to pay">
+              <span>UPI</span>
+              <span>Cards &amp; netbanking</span>
+              <span>Cash on delivery</span>
+            </p>
           </div>
+
+          {!outOfStock ? <DeliveryEstimate product={product} /> : null}
+
+          {PROOF_CATEGORIES.has(product.category) ? (
+            <div className="detail-proof">
+              <BadgeCheck size={18} strokeWidth={1.8} aria-hidden="true" />
+              <p>
+                <strong>Free proof on WhatsApp before printing.</strong> We send you a proof with your names, date
+                and venue, and print only after you approve it.
+              </p>
+            </div>
+          ) : null}
 
           <div className="action-row detail-secondary-actions">
             <Link className="primary-button" to={`/customize/${product.id}`}>
@@ -334,11 +385,11 @@ function ProductDetailPage() {
               the first screen beside the photo. */}
           <p className="section-copy detail-description">{product.description}</p>
 
-          {product.materials?.length ? (
+          {product.materials?.length || printSpecs(product).length ? (
             <div className="detail-specs">
-              <h2 className="detail-specs-heading">Finishes &amp; options</h2>
+              <h2 className="detail-specs-heading">Size, finishes &amp; options</h2>
               <ul className="detail-specs-list">
-                {product.materials.map((material) => (
+                {[...printSpecs(product), ...(product.materials ?? [])].map((material) => (
                   <li key={material}>{material}</li>
                 ))}
               </ul>
@@ -363,7 +414,7 @@ function ProductDetailPage() {
       {related.length > 0 ? (
         <section className="section-panel">
           <ProductRail
-            title={collection ? `More designs in ${collection.name}` : `More in ${product.category}`}
+            title={collection ? `More designs in ${collection.name}` : `More in ${categoryLabel(product.category)}`}
             products={related}
             className=""
           />

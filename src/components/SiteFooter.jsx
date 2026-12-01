@@ -92,6 +92,8 @@ const footerLinks = [
       { label: "FAQ", to: "/faq" },
       { label: "Privacy", to: "/privacy" },
       { label: "Terms", to: "/terms" },
+      { label: "Shipping", to: "/shipping" },
+      { label: "Refunds", to: "/refunds" },
     ],
   },
 ];
@@ -188,10 +190,13 @@ function SiteFooter() {
         <span>
           &copy; {new Date().getFullYear()} Elite Impressions. All rights reserved. Product photos and designs on this
           site are ours; please don&rsquo;t reuse them without permission.
+          {BUSINESS.gstin ? <> GSTIN {BUSINESS.gstin}.</> : null}
         </span>
         <nav className="footer-bottom-links" aria-label="Policies">
           <Link to="/privacy">Privacy policy</Link>
           <Link to="/terms">Terms of service</Link>
+          <Link to="/shipping">Shipping</Link>
+          <Link to="/refunds">Refunds &amp; cancellations</Link>
         </nav>
       </div>
     </footer>

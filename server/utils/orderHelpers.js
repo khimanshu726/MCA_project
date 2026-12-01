@@ -53,7 +53,8 @@ export const normalizeLineItems = (lineItems) =>
     .map((item) => ({
       productId: String(item.productId || item.id),
       quantity: Math.max(1, Number(item.quantity) || 1),
-      customizationText: typeof item.customizationText === "string" ? item.customizationText.trim() : "",
+      // Capped: it now carries a wedding card's names, date and venue too.
+      customizationText: typeof item.customizationText === "string" ? item.customizationText.trim().slice(0, 1500) : "",
       photoId: typeof item.photoId === "string" ? item.photoId.trim().slice(0, 64) : "",
     }));
 

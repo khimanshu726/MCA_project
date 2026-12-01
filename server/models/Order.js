@@ -28,6 +28,8 @@ const orderSchema = new mongoose.Schema(
     quantity: { type: Number, required: true },
     price: { type: Number, required: true },
     shippingCharge: { type: Number, default: 0 },
+    // "pickup": the customer collects it from the shop (no shipping).
+    deliveryMethod: { type: String, enum: ["delivery", "pickup"], default: "delivery" },
     subtotal: { type: Number, default: 0 },
     discountTotal: { type: Number, default: 0 },
     platformFee: { type: Number, default: 0 },

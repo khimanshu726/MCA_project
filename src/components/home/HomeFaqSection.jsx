@@ -1,11 +1,10 @@
 import { Link } from "react-router-dom";
-import { BUSINESS } from "../../config/business";
+import { BUSINESS, whatsappUrl } from "../../config/business";
 
 /**
- * Homepage FAQ — answers grounded in the site's real capabilities only (the
- * design studio, the catalog, bulk/institutional quotes, and the support email).
- * Deliberately avoids anything unverifiable — shipping times, delivery areas,
- * prices, guarantees, returns — which need real business policy to state.
+ * Homepage FAQ — answers grounded in the site's real capabilities and the
+ * shop's written policies (the Shipping and Refunds pages). Keep answers in
+ * step with those pages; don't add promises they don't make.
  *
  * Emits FAQPage structured data. (Google now shows FAQ rich results mainly for
  * authoritative sites, so treat the schema as valid metadata rather than a
@@ -77,11 +76,65 @@ const FAQS = [
     q: "Do you ship or deliver?",
     a: (
       <>
-        Yes — we offer <strong>pan-India shipping</strong>, <strong>local delivery in Purnia</strong>, and{" "}
-        <strong>store pickup</strong> at our Purnia shop.
+        Yes — we deliver across India, usually in about a day in Purnia, 2&ndash;4 days in the rest of Bihar and
+        4&ndash;7 days elsewhere, after your order is made. Or pick it up free from our shop at Manjhili Chowk. Charges
+        and details are on the <Link to="/shipping">shipping page</Link>.
       </>
     ),
-    text: "Yes — we offer pan-India shipping, local delivery in Purnia, and store pickup at our Purnia shop.",
+    text: "Yes — we deliver across India, usually in about a day in Purnia, 2–4 days in the rest of Bihar and 4–7 days elsewhere, after your order is made. Or pick it up free from our shop at Manjhili Chowk.",
+  },
+  {
+    q: "Will I see a proof before you print?",
+    a: (
+      <>
+        Yes. For wedding and event cards we send a free proof on WhatsApp with your names, date and venue, and print only
+        after you approve it. For everything else our designer checks every file before printing and contacts you if
+        anything needs fixing.
+      </>
+    ),
+    text: "Yes. For wedding and event cards we send a free proof on WhatsApp with your names, date and venue, and print only after you approve it. For everything else our designer checks every file before printing and contacts you if anything needs fixing.",
+  },
+  {
+    q: "What file formats can I send?",
+    a: (
+      <>
+        PDF, JPG or PNG, up to 10 MB, at checkout or in the Design Studio. A PDF or a large, sharp image prints best. No
+        file? <a href={whatsappUrl("Hi Elite Impressions, can you design my print for me?")}>WhatsApp us</a> and
+        we&rsquo;ll design it for you.
+      </>
+    ),
+    text: "PDF, JPG or PNG, up to 10 MB, at checkout or in the Design Studio. A PDF or a large, sharp image prints best. No file? WhatsApp us and we'll design it for you.",
+  },
+  {
+    q: "What if something is printed wrong or arrives damaged?",
+    a: (
+      <>
+        Tell us within 7 days with photos and we&rsquo;ll reprint it free, or refund it if a reprint isn&rsquo;t
+        possible. Mistakes in a design you sent or a proof you approved aren&rsquo;t covered, so check proofs carefully.
+        See <Link to="/refunds">refunds and cancellations</Link>.
+      </>
+    ),
+    text: "Tell us within 7 days with photos and we'll reprint it free, or refund it if a reprint isn't possible. Mistakes in a design you sent or a proof you approved aren't covered, so check proofs carefully.",
+  },
+  {
+    q: "Can I pay cash on delivery?",
+    a: (
+      <>
+        Yes. Choose cash on delivery at checkout, or pay online by UPI, card or netbanking through Razorpay.
+      </>
+    ),
+    text: "Yes. Choose cash on delivery at checkout, or pay online by UPI, card or netbanking through Razorpay.",
+  },
+  {
+    q: "Do I get an invoice?",
+    a: (
+      <>
+        Yes. Every order has an invoice you can download from its page in{" "}
+        <Link to="/account/orders">your orders</Link>. Need your school or business name and GSTIN on it? Tell us on
+        WhatsApp before we print.
+      </>
+    ),
+    text: "Yes. Every order has an invoice you can download from its page in your orders. Need your school or business name and GSTIN on it? Tell us on WhatsApp before we print.",
   },
   {
     q: "Where are you located?",

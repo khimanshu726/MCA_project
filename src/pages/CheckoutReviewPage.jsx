@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Palette } from "lucide-react";
+import { Palette, Store, Truck } from "lucide-react";
 import OrderNotesCard from "../components/OrderNotesCard";
 import PaymentSelector from "../components/PaymentSelector";
 import OrderSummaryCard from "../components/cart/OrderSummaryCard";
@@ -16,6 +16,8 @@ import { useUserAuth } from "../context/UserAuthContext";
 import { useToast } from "../hooks/useToast";
 import { createOrder, createRazorpayOrder } from "../lib/api";
 import { buildOrderFormData } from "../utils/checkout";
+import { asPickupPricing } from "../utils/pricing";
+import { BUSINESS } from "../config/business";
 import { usePersonalPhotoMap } from "../utils/personalPhotos";
 import PhotoCapsule from "../components/PhotoCapsule";
 import { openRazorpayCheckout } from "../utils/razorpayCheckout";
@@ -49,7 +51,7 @@ function CheckoutReviewPage() {
   const {
     items,
     cartItems,
-    pricing,
+    pricing: sourcePricing,
     isAuthenticated,
     isLoading,
     clearSource,
@@ -74,6 +76,8 @@ function CheckoutReviewPage() {
     addressState,
     paymentMethod,
     setPaymentMethod,
+    deliveryMethod,
+    setDeliveryMethod,
     customInstructions,
     setCustomInstructions,
     designFile,
@@ -140,6 +144,9 @@ function CheckoutReviewPage() {
     .filter((item) => photoProductsById.has(item.id) && !personalPhotos[item.id])
     .map((item) => item.name);
 
+  // Free pickup from the shop drops shipping; the server prices it the same way.
+  const isPickup = deliveryMethod === "pickup";
+  const pricing = isPickup ? asPickupPricing(sourcePricing) : sourcePricing;
   const shipping = pricing.shipping;
   const effectiveAddress = addressState.effectiveAddress;
 
@@ -248,6 +255,7 @@ function CheckoutReviewPage() {
         email: effectiveAddress.email || user?.email || "",
         paymentMethod,
         shipping,
+        deliveryMethod,
         customInstructions,
         cartItems: purchasableCartItems,
         designFile,
@@ -298,8 +306,53 @@ function CheckoutReviewPage() {
             </div>
 
             <div className="rounded-2xl border border-ink-100 bg-white p-4 sm:p-5">
+              <h3 className="mb-3 font-display text-lg text-ink-900">How you&rsquo;ll get it</h3>
+              <div role="radiogroup" aria-label="Delivery or pickup" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {[
+                  {
+                    value: "delivery",
+                    Icon: Truck,
+                    title: "Deliver to my address",
+                    detail: sourcePricing.shipping > 0 ? `Shipping ${currencyFormatter.format(sourcePricing.shipping)}` : "Free shipping",
+                  },
+                  {
+                    value: "pickup",
+                    Icon: Store,
+                    title: "Pick up from our shop",
+                    detail: `Free · ${BUSINESS.address.street}, ${BUSINESS.address.locality} · ${BUSINESS.hoursDisplay}`,
+                  },
+                ].map(({ value, Icon, title, detail }) => {
+                  const isActive = deliveryMethod === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={isActive}
+                      onClick={() => setDeliveryMethod(value)}
+                      className={`flex items-start gap-3 rounded-xl border p-3 text-left transition-colors ${
+                        isActive ? "border-brand-500 bg-brand-50" : "border-ink-100 bg-white hover:border-ink-300"
+                      }`}
+                    >
+                      <Icon size={18} className={`mt-0.5 shrink-0 ${isActive ? "text-brand-600" : "text-ink-500"}`} aria-hidden="true" />
+                      <span className="flex flex-col">
+                        <span className="text-sm font-semibold text-ink-900">{title}</span>
+                        <span className="text-xs text-ink-500">{detail}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {isPickup ? (
+                <p className="mt-3 text-xs leading-relaxed text-ink-500">
+                  We&rsquo;ll message you on WhatsApp when your order is ready to collect.
+                </p>
+              ) : null}
+            </div>
+
+            <div className="rounded-2xl border border-ink-100 bg-white p-4 sm:p-5">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-display text-lg text-ink-900">Delivery address</h3>
+                <h3 className="font-display text-lg text-ink-900">{isPickup ? "Your details" : "Delivery address"}</h3>
                 <button
                   type="button"
                   className="text-sm font-semibold text-brand-600 hover:underline"

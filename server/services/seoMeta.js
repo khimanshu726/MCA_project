@@ -96,6 +96,16 @@ const INFO_PAGES = {
     description:
       "Terms for ordering custom print from Elite Impressions: orders, your artwork, payment, cancellations and returns.",
   },
+  "/shipping": {
+    title: "Shipping and Pickup",
+    description:
+      "Delivery charges, delivery times across Purnia, Bihar and India, and free pickup from Elite Impressions at Manjhili Chowk, Purnia.",
+  },
+  "/refunds": {
+    title: "Refunds and Cancellations",
+    description:
+      "Elite Impressions cancellation and refund policy: cancelling before printing, reprints for damaged or misprinted items, and refund times.",
+  },
 };
 
 export function resolveRouteMeta(pathname, category, product, collection = null) {

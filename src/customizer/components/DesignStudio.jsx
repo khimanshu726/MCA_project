@@ -29,6 +29,7 @@ import { uploadDesignAssetRemote } from "../../api/designsApi.js";
 import { useDesigns } from "../../hooks/useDesigns.js";
 import { useCart } from "../../hooks/useCart.js";
 import { useToast } from "../../hooks/useToast.js";
+import { productPath } from "../../utils/productPath";
 
 // Signed-in customers' designs save to My Designs this long after they stop
 // editing, so a design is never only in one browser.
@@ -407,7 +408,7 @@ function DesignStudio({
 
   const keptWhere = isAuthenticated ? "saved in My Designs" : "kept as a draft on this device";
   const handleBack = useCallback(() => {
-    const leave = () => navigate(`/products/${product.id}`);
+    const leave = () => navigate(productPath(product));
     if (!isDirty) {
       leave();
       return;

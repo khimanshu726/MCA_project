@@ -3,6 +3,7 @@ import { Product } from "../models/Product.js";
 import { Collection } from "../models/Collection.js";
 import { nextProductCode } from "./productCodes.js";
 import { escapeRegExp } from "../utils/escapeRegExp.js";
+import { expandSearchTerms } from "../utils/searchSynonyms.js";
 
 // The only fields an admin edit may write. `id`, `slug`, `source`, and the
 // timestamps are deliberately absent: id/slug are identity, source records how
@@ -127,15 +128,20 @@ export const listProducts = async ({
     // Escape the user input so it matches literally — an unescaped regex here is
     // a ReDoS vector (e.g. q="(a+)+$" hangs the event loop). Cap the length too,
     // so a giant literal can't produce a pathologically long pattern.
-    const safe = escapeRegExp(String(q).slice(0, 100));
+    // Local words ("shadi card", "flex", "I card") also try the catalogue's
+    // own words ("wedding", "banner", "ID card"); see searchSynonyms.js.
+    const terms = expandSearchTerms(String(q).slice(0, 100));
     allOf.push({
-      $or: [
-        { name: new RegExp(safe, "i") },
-        { description: new RegExp(safe, "i") },
-        { category: new RegExp(safe, "i") },
-        { designType: new RegExp(safe, "i") },
-        { code: new RegExp("^" + safe + "$", "i") },
-      ],
+      $or: terms.flatMap((term) => {
+        const safe = escapeRegExp(term);
+        return [
+          { name: new RegExp(safe, "i") },
+          { description: new RegExp(safe, "i") },
+          { category: new RegExp(safe, "i") },
+          { designType: new RegExp(safe, "i") },
+          { code: new RegExp("^" + safe + "$", "i") },
+        ];
+      }),
     });
   }
 
@@ -164,8 +170,9 @@ export const listProducts = async ({
   };
 };
 
+// By id, or by the readable slug used in product page addresses.
 export const getProductById = async (id) => {
-  const product = await Product.findOne({ id });
+  const product = (await Product.findOne({ id })) || (await Product.findOne({ slug: String(id) }));
   return product ? serializeProduct(product) : null;
 };
 

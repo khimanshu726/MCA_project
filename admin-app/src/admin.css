@@ -927,3 +927,13 @@
   color: inherit;
 }
 .order-line-photo.is-loading { padding: 6px 10px; color: var(--muted, #6d655d); font-weight: 500; }
+
+/* A line's studio options and a wedding card's names, date and venue. */
+.order-detail-block .order-line-details {
+  display: block;
+  margin: 2px 0 6px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: rgba(28, 36, 49, 0.72);
+  white-space: pre-wrap;
+}

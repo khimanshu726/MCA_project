@@ -15,6 +15,7 @@ import { heroMedia as defaultHeroMedia } from "../data";
 function HeroCinematic({ media = defaultHeroMedia }) {
   const videoSrc = media?.videoSrc || "";
   const poster = media?.poster || "";
+  const posterSmall = media?.posterSmall || poster;
 
   return (
     <section className="hero-cinematic" aria-label="Premium print shop">
@@ -36,21 +37,40 @@ function HeroCinematic({ media = defaultHeroMedia }) {
             <source src={videoSrc} />
           </video>
         ) : null}
+        {/* Phones and reduced motion get a still photo instead of the video
+            (the hero used to have no picture at all on a phone). */}
+        {posterSmall ? (
+          <img
+            className="hero-poster"
+            src={posterSmall}
+            srcSet={poster && posterSmall !== poster ? `${posterSmall} 800w, ${poster} 1800w` : undefined}
+            sizes="100vw"
+            alt=""
+            decoding="async"
+            fetchPriority="high"
+          />
+        ) : null}
         <div className="hero-scrim" />
       </div>
 
       <div className="hero-cinematic-inner">
         <div className="hero-cinematic-copy">
-          <p className="eyebrow">Premium Print Shop</p>
-          <h1 className="hero-cinematic-title">Print products that feel launch-ready from the first click.</h1>
+          <p className="eyebrow">Bihar Press · Manjhili Chowk, Purnia</p>
+          <h1 className="hero-cinematic-title">Purnia&rsquo;s printing press.</h1>
+          <p className="hero-cinematic-lead">
+            Wedding cards, visiting cards and school supplies, delivered across India.
+          </p>
+          <p className="hero-cinematic-hindi" lang="hi">
+            पूर्णिया का प्रिंटिंग प्रेस — शादी कार्ड, विज़िटिंग कार्ड और स्कूल का सामान
+          </p>
           <p className="section-copy hero-cinematic-sub">
-            Business cards, packaging, invitations, banners, and custom gifts — designed to feel
-            premium, easy to customize, and fast to reorder.
+            Order online or on WhatsApp, see a proof before we print, and pay on delivery or pick up free from our shop.
           </p>
           <div className="hero-feature-row">
-            <span className="meta-pill">Studio quality finishes</span>
-            <span className="meta-pill">Bulk pricing for teams</span>
-            <span className="meta-pill">Production-ready checkout</span>
+            <span className="meta-pill">Free design help</span>
+            <span className="meta-pill">Proof before printing</span>
+            <span className="meta-pill">Cash on delivery</span>
+            <span className="meta-pill">Free pickup in Purnia</span>
           </div>
           <div className="action-row">
             <Link className="primary-button" to="/products">
