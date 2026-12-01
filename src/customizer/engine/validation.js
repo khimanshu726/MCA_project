@@ -47,7 +47,7 @@ export function validateDesignForPrint(design, template) {
       if (layer.type === "text") {
         // Text crossing the safe boundary risks being trimmed.
         if (minX < safe.x || maxX > safe.x + safe.width || minY < safe.y || maxY > safe.y + safe.height) {
-          warnings.push(`"${layer.name}" on ${sideLabel} extends past the safe area — text this close to the edge may be trimmed.`);
+          warnings.push(`"${layer.name}" on ${sideLabel} is too close to the edge and may get trimmed. Move it inside the dashed line.`);
         }
       }
 
@@ -56,7 +56,7 @@ export function validateDesignForPrint(design, template) {
         const level = qualityLevel(dpi, template);
         if (level === "poor") {
           warnings.push(
-            `"${layer.name}" on ${sideLabel} is ${dpi} DPI — below the ${template.minDpi} DPI minimum, it will print blurry. Use a larger image or shrink it.`,
+            `"${layer.name}" on ${sideLabel} is too low in quality for this size and will print blurry. Use a larger photo or make it smaller.`,
           );
         }
       }

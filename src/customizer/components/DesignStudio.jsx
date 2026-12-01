@@ -9,6 +9,8 @@ import StudioInspector from "./studio/StudioInspector.jsx";
 import StudioSheet from "./studio/StudioSheet.jsx";
 import { MORE_PANEL, RAIL_ITEMS, StudioPanel, StudioRail } from "./studio/StudioSidebar.jsx";
 import StudioBuyBar from "./studio/StudioBuyBar.jsx";
+import StartHereCard from "./studio/StartHereCard.jsx";
+import { designsForTemplate } from "../designLibrary.js";
 import PreviewDialog from "./studio/PreviewDialog.jsx";
 import Dialog from "../../components/ui/Dialog.jsx";
 import Toast from "../../components/ui/Toast.jsx";
@@ -76,7 +78,8 @@ function DesignStudio({
   const [quantity, setQuantity] = useState(product.minimumOrderQty || 1);
   const [showGrid, setShowGrid] = useState(false);
   const [showGuides, setShowGuides] = useState(true);
-  const [showRulers, setShowRulers] = useState(true);
+  // Rulers in millimetres put off most customers; they stay one tap away.
+  const [showRulers, setShowRulers] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isAddingImage, setIsAddingImage] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -504,6 +507,9 @@ function DesignStudio({
         : RAIL_ITEMS.find((item) => item.id === activePanel)?.label || "";
   const showProductSheet = !selectedLayer && activePanel === PRODUCT_PANEL;
 
+  // The start-here card replaces the sidebar's quick actions while it shows.
+  const showStartCard = showEmptyState && visibleLayerCount === 0 && !activePanel && !showDraftNotice;
+
   return (
     // studio-scope reaches the dialogs too (preview, confirmations), which sit
     // outside the shell; display:contents keeps it out of the layout.
@@ -548,7 +554,7 @@ function DesignStudio({
           <StudioRail
             activePanel={activePanel}
             onPanelChange={setActivePanel}
-            showQuickActions={showEmptyState && activeSide.layers.length === 0}
+            showQuickActions={showEmptyState && activeSide.layers.length === 0 && !showStartCard}
             onUpload={handleOpenUploads}
             onAddText={handleAddFirstText}
             onBrowseTemplates={handleOpenTemplates}
@@ -588,6 +594,19 @@ function DesignStudio({
             showRulers={showRulers}
             onToggleRulers={handleToggleRulers}
           />
+        }
+        canvasOverlay={
+          showStartCard ? (
+            <StartHereCard
+              template={template}
+              productName={product.name}
+              hasDesigns={designsForTemplate(template).length > 0}
+              onChooseDesign={handleOpenTemplates}
+              onUpload={handleOpenUploads}
+              onAddText={handleAddFirstText}
+              onDismiss={handleDismissEmptyState}
+            />
+          ) : null
         }
         inspector={
           <StudioInspector

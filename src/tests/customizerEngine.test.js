@@ -336,7 +336,7 @@ describe("editor reducer", () => {
     const blurry = { ...goodImage, id: "blurry", name: "Blurry", naturalWidth: 100, naturalHeight: 80 };
     design.sides.front.layers.push(blurry);
     const blurryResult = validateDesignForPrint(design, cardTemplate);
-    expect(blurryResult.warnings.some((warning) => warning.includes("DPI"))).toBe(true);
+    expect(blurryResult.warnings.some((warning) => warning.includes("blurry"))).toBe(true);
 
     // A layer parked far outside the canvas gets a cut-off warning.
     const outside = { ...goodImage, id: "outside", name: "Outside", x: -200, y: -200 };

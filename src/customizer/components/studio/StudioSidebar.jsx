@@ -185,7 +185,14 @@ export const StudioPanel = memo(function StudioPanel({
       case "graphics":
         return <GraphicsPanel template={template} actions={actions} />;
       case "starters":
-        return <StartersPanel template={template} productName={productName} actions={actions} />;
+        return (
+          <StartersPanel
+            template={template}
+            productName={productName}
+            actions={actions}
+            onDone={() => (onClose ? onClose() : onSelectPanel?.(null))}
+          />
+        );
       case "background":
         return <BackgroundPanel background={background} actions={actions} />;
       case "designs":
