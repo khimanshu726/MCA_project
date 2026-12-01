@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const DRAFT_PREFIX = "ee-studio-draft:";
 const AUTOSAVE_DELAY_MS = 2500;
@@ -29,8 +29,10 @@ export function clearDraft(productId) {
 const persist = (productId, design) => {
   try {
     localStorage.setItem(draftKey(productId), JSON.stringify({ design, savedAt: new Date().toISOString() }));
+    return true;
   } catch {
     // Quota exceeded (huge pasted images) — recovery is best-effort.
+    return false;
   }
 };
 
@@ -39,9 +41,13 @@ const persist = (productId, design) => {
  * few seconds later, plus a synchronous flush on refresh/navigation so
  * unsaved work survives. Object-URL image sources can't outlive the page,
  * so layers are stored with their uploaded asset URL when one exists.
+ *
+ * Returns when the draft was last written on this device (or null), so the
+ * studio can say "Saved on this device" only once it really is.
  */
 export function useAutosave({ productId, design, isDirty, enabled = true }) {
   const timerRef = useRef(null);
+  const [draftSavedAt, setDraftSavedAt] = useState(null);
   const latestRef = useRef({ productId, design, isDirty });
   latestRef.current = { productId, design, isDirty };
 
@@ -51,7 +57,9 @@ export function useAutosave({ productId, design, isDirty, enabled = true }) {
     }
 
     clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => persist(productId, design), AUTOSAVE_DELAY_MS);
+    timerRef.current = setTimeout(() => {
+      if (persist(productId, design)) setDraftSavedAt(Date.now());
+    }, AUTOSAVE_DELAY_MS);
 
     return () => clearTimeout(timerRef.current);
   }, [design, productId, isDirty, enabled]);
@@ -74,4 +82,6 @@ export function useAutosave({ productId, design, isDirty, enabled = true }) {
       window.removeEventListener("beforeunload", flush);
     };
   }, [enabled]);
+
+  return { draftSavedAt };
 }

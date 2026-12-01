@@ -4,6 +4,7 @@ import {
   ImagePlus,
   Layers,
   LayoutTemplate,
+  MoreHorizontal,
   Palette,
   Shapes,
   Sparkles,
@@ -27,10 +28,14 @@ export const RAIL_ITEMS = [
   { id: "shapes", label: "Shapes", Icon: Shapes },
   { id: "graphics", label: "Graphics", Icon: Sparkles },
   { id: "starters", label: "Templates", Icon: LayoutTemplate },
-  { id: "background", label: "Background", Icon: ImageIcon },
-  { id: "designs", label: "My Designs", Icon: Palette },
-  { id: "layers", label: "Layers", Icon: Layers },
+  // On phones these three sit behind "More", so the tool bar fits the
+  // screen instead of running off its edge.
+  { id: "background", label: "Background", Icon: ImageIcon, secondary: true },
+  { id: "designs", label: "My Designs", Icon: Palette, secondary: true },
+  { id: "layers", label: "Layers", Icon: Layers, secondary: true },
 ];
+
+export const MORE_PANEL = { id: "more", label: "More tools" };
 
 /**
  * Tool navigation — labelled, not an icon rail.
@@ -62,8 +67,8 @@ export const StudioRail = memo(function StudioRail({
 
   return (
     <div className="scrollbar-thin flex h-full w-full min-w-0 flex-row items-center gap-1 overflow-x-auto px-2 lg:w-44 lg:shrink-0 lg:flex-col lg:items-stretch lg:overflow-y-auto lg:overflow-x-hidden lg:py-3">
-      <nav aria-label="Studio tools" className="flex shrink-0 flex-row gap-1 lg:flex-col">
-        {RAIL_ITEMS.map(({ id, label, Icon }) => {
+      <nav aria-label="Studio tools" className="flex w-full shrink-0 flex-row gap-1 lg:w-auto lg:flex-col">
+        {RAIL_ITEMS.map(({ id, label, Icon, secondary }) => {
           const isActive = activePanel === id;
           return (
             <button
@@ -77,15 +82,26 @@ export const StudioRail = memo(function StudioRail({
               // into a labelled, ≥48px, finger-sized tile in a horizontal
               // scroller (Canva-style bottom toolbar). Keeping desktop on the
               // base classes guarantees the desktop rail is byte-identical.
-              className={`flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors duration-150 max-lg:min-h-12 max-lg:min-w-[3.75rem] max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:px-3 max-lg:py-1.5 max-lg:text-center max-lg:text-[11px] max-lg:leading-tight ${
-                isActive ? "bg-ink-900 text-white" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900"
-              }`}
+              className={`flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors duration-150 max-lg:min-h-12 max-lg:min-w-0 max-lg:flex-1 max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:px-1 max-lg:py-1.5 max-lg:text-center max-lg:text-[11px] max-lg:leading-tight ${
+                secondary ? "max-lg:hidden" : ""
+              } ${isActive ? "bg-ink-900 text-white" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900"}`}
             >
               <Icon size={17} className="shrink-0" aria-hidden="true" />
               <span>{label}</span>
             </button>
           );
         })}
+        <button
+          type="button"
+          aria-pressed={activePanel === MORE_PANEL.id}
+          onClick={() => onPanelChange(activePanel === MORE_PANEL.id ? null : MORE_PANEL.id)}
+          className={`flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-center text-[11px] font-medium leading-tight transition-colors lg:hidden ${
+            activePanel === MORE_PANEL.id ? "bg-ink-900 text-white" : "text-ink-600 hover:bg-ink-100"
+          }`}
+        >
+          <MoreHorizontal size={17} className="shrink-0" aria-hidden="true" />
+          <span>More</span>
+        </button>
       </nav>
 
       {showQuickActions ? (
@@ -142,6 +158,7 @@ export const StudioPanel = memo(function StudioPanel({
   isAddingImage,
   recentUploads,
   onReuseUpload,
+  onSelectPanel,
   bare = false,
 }) {
   if (!activePanel) {
@@ -175,6 +192,22 @@ export const StudioPanel = memo(function StudioPanel({
         return <MyDesignsPanel />;
       case "layers":
         return <LayersPanel layers={layers} selectedLayerId={selectedLayerId} actions={actions} />;
+      case MORE_PANEL.id:
+        return (
+          <div className="grid grid-cols-3 gap-2">
+            {RAIL_ITEMS.filter((entry) => entry.secondary).map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onSelectPanel?.(id)}
+                className="flex flex-col items-center gap-1.5 rounded-xl bg-ink-50 px-2 py-3 text-xs font-medium text-ink-800 hover:bg-ink-100"
+              >
+                <Icon size={18} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+        );
       default:
         return null;
     }

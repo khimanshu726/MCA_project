@@ -2,15 +2,18 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import Dialog from "../../../components/ui/Dialog.jsx";
 import { renderSideToCanvas } from "../../engine/exportDesign.js";
+import ProductMockup from "./ProductMockup.jsx";
 
 /**
  * Flattened preview: each side rendered by the same exporter that
  * produces the print file (no guides, no selection chrome) — what the
  * customer sees is what production receives.
  */
-function PreviewDialog({ open, onClose, design, template }) {
+function PreviewDialog({ open, onClose, design, template, product }) {
   const [previews, setPreviews] = useState(null);
   const [error, setError] = useState("");
+  // The design on the product sells it; the flat print file is one tap away.
+  const [view, setView] = useState("product");
 
   useEffect(() => {
     if (!open) {
@@ -59,6 +62,33 @@ function PreviewDialog({ open, onClose, design, template }) {
         </div>
       )}
       {previews && (
+        <div className="mb-3 flex gap-1 rounded-lg bg-ink-100 p-1" role="tablist" aria-label="Preview type">
+          {[
+            ["product", "On the product"],
+            ["print", "Print file"],
+          ].map(([id, text]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={view === id}
+              onClick={() => setView(id)}
+              className={`flex-1 rounded-md px-3 py-1.5 text-xs font-semibold ${view === id ? "bg-white text-ink-900 shadow-panel" : "text-ink-500"}`}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+      {previews && view === "product" && (
+        <figure>
+          <ProductMockup template={template} sides={previews} options={design.options || {}} productName={product?.name} />
+          <figcaption className="mt-2 text-center text-xs text-ink-500">
+            How your design looks on {product?.name || "the product"}. The print file has the exact sizes.
+          </figcaption>
+        </figure>
+      )}
+      {previews && view === "print" && (
         <div className="flex flex-col gap-4">
           {previews.map((preview) => (
             <figure key={preview.id}>

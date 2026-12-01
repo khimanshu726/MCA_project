@@ -35,7 +35,7 @@
  * Chrome is square and flush to the viewport; only floating things (view
  * controls, dialogs, sheets) get a radius.
  */
-function StudioShell({ appBar, rail, panel, canvas, inspector, statusBar, sheet }) {
+function StudioShell({ appBar, rail, panel, canvas, inspector, statusBar, sheet, buyBar }) {
   return (
     // studio-scope opts this subtree into the scoped form-control reset in
     // tailwind.css — the storefront keeps its own control styling.
@@ -71,6 +71,13 @@ function StudioShell({ appBar, rail, panel, canvas, inspector, statusBar, sheet 
 
       {/* Mobile: one sheet serves both panel and inspector, over the canvas. */}
       <div className="lg:hidden">{sheet}</div>
+
+      {/* Mobile: the product, its price and the buy buttons. */}
+      {buyBar ? (
+        <div className="z-10 flex h-16 min-w-0 shrink-0 items-center border-t border-ink-100 bg-white lg:hidden">
+          {buyBar}
+        </div>
+      ) : null}
 
       {/* Mobile tool toolbar: taller than the app bar so the labelled,
           finger-sized tiles (see StudioSidebar) sit without clipping, and

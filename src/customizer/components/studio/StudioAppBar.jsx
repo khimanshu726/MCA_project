@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { Check, ChevronLeft, Cloud, Eye, Loader2, Redo2, Save, ShoppingBag, Undo2, Zap } from "lucide-react";
+import { Check, ChevronLeft, Cloud, CloudOff, Eye, Loader2, Redo2, Save, ShoppingBag, Undo2, Zap } from "lucide-react";
 
 /**
  * The studio's only header. Three fixed zones that never wrap — an app bar
@@ -14,6 +14,8 @@ import { Check, ChevronLeft, Cloud, Eye, Loader2, Redo2, Save, ShoppingBag, Undo
 // only render below the bar — i.e. onto the canvas. These icons are
 // conventional and keep an aria-label plus a native title for the shortcut,
 // which the browser renders outside the page entirely.
+// On phones and tablets every icon also shows its name underneath, so nobody
+// has to guess what an unlabelled icon does.
 const IconButton = ({ label, shortcut, onClick, disabled, children }) => (
   <button
     type="button"
@@ -21,11 +23,75 @@ const IconButton = ({ label, shortcut, onClick, disabled, children }) => (
     title={shortcut ? `${label} (${shortcut})` : label}
     onClick={onClick}
     disabled={disabled}
-    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-600 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-900 disabled:pointer-events-none disabled:opacity-30 max-lg:size-11"
+    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-600 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-900 disabled:pointer-events-none disabled:opacity-30 max-lg:h-11 max-lg:w-12 max-lg:flex-col max-lg:gap-0.5"
   >
     {children}
+    <span className="hidden text-[10px] font-medium leading-none max-lg:block" aria-hidden="true">
+      {label}
+    </span>
   </button>
 );
+
+/**
+ * What has really happened to the design, in words:
+ * - signed in: saved to My Designs automatically a few seconds after an edit;
+ * - guest: kept on this device only, with a nudge to sign in.
+ */
+function SaveStatus({ saveStatus, isAuthenticated, isDirty, draftSavedAt, onRetrySave, onSignIn }) {
+  const base = "ml-1 hidden shrink-0 items-center gap-1.5 text-[11px] text-ink-500 md:flex";
+  if (isAuthenticated) {
+    if (saveStatus === "saving") {
+      return (
+        <span aria-live="polite" className={base}>
+          <Loader2 size={13} className="animate-spin" aria-hidden="true" /> Saving…
+        </span>
+      );
+    }
+    if (saveStatus === "error") {
+      return (
+        <span aria-live="polite" className={`${base} text-danger-600`}>
+          <CloudOff size={13} aria-hidden="true" /> Not saved
+          <button type="button" onClick={onRetrySave} className="font-semibold underline">
+            Retry
+          </button>
+        </span>
+      );
+    }
+    if (isDirty) {
+      return (
+        <span aria-live="polite" className={base}>
+          <Cloud size={13} aria-hidden="true" /> Unsaved changes
+        </span>
+      );
+    }
+    if (saveStatus === "saved") {
+      return (
+        <span aria-live="polite" className={base}>
+          <Check size={13} className="text-sage-500" aria-hidden="true" /> Saved to My Designs
+        </span>
+      );
+    }
+    return null;
+  }
+
+  if (!isDirty && !draftSavedAt) return null;
+  return (
+    <span aria-live="polite" className={base}>
+      {draftSavedAt ? (
+        <>
+          <Check size={13} className="text-sage-500" aria-hidden="true" /> Saved on this device
+        </>
+      ) : (
+        <>
+          <Loader2 size={13} className="animate-spin" aria-hidden="true" /> Saving on this device…
+        </>
+      )}
+      <button type="button" onClick={onSignIn} className="font-semibold text-brand-600 underline">
+        Sign in to keep it
+      </button>
+    </span>
+  );
+}
 
 /** Groups are separated by a hairline so related actions read as a set. */
 // Phones (<640px) drop the dividers, brand mark and project name: with every
@@ -110,19 +176,17 @@ function StudioAppBar({
   onSave,
   onAddToCart,
   onBuyNow,
+  saveStatus,
+  isAuthenticated,
+  draftSavedAt,
+  onSignIn,
 }) {
   return (
     <div className="relative flex w-full items-center">
       {/* Group 1 — navigation */}
-      <button
-        type="button"
-        onClick={onBack}
-        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-600 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-900 max-lg:size-11"
-        aria-label="Back to product"
-        title="Back to product"
-      >
+      <IconButton label="Back" onClick={onBack}>
         <ChevronLeft size={17} aria-hidden="true" />
-      </button>
+      </IconButton>
 
       <span className="ml-1 mr-2 flex shrink-0 items-center gap-2 max-sm:hidden" aria-hidden="true">
         <span className="size-6 shrink-0 rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 shadow-panel" />
@@ -133,22 +197,14 @@ function StudioAppBar({
 
       {/* Group 2 — project */}
       <ProjectName value={projectName} onChange={onProjectNameChange} />
-      <span
-        aria-live="polite"
-        className="ml-1 hidden shrink-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-400 md:flex"
-      >
-        {isDirty ? (
-          <>
-            <Cloud size={13} aria-hidden="true" />
-            Saving…
-          </>
-        ) : (
-          <>
-            <Check size={13} className="text-sage-500" aria-hidden="true" />
-            Saved
-          </>
-        )}
-      </span>
+      <SaveStatus
+        saveStatus={saveStatus}
+        isAuthenticated={isAuthenticated}
+        isDirty={isDirty}
+        draftSavedAt={draftSavedAt}
+        onRetrySave={onSave}
+        onSignIn={onSignIn}
+      />
 
       {/* Group 3 — artboard identity, dead centre */}
       {sides.length > 1 && (
@@ -191,45 +247,45 @@ function StudioAppBar({
           onClick={onSave}
           disabled={isPersisting}
           aria-label="Save"
-          className="flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-ink-500 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-900 disabled:opacity-50 max-lg:h-11 max-sm:min-w-11 max-sm:justify-center"
+          className="flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-ink-500 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-900 disabled:opacity-50 max-lg:h-11 max-lg:w-12 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:px-0 max-lg:text-[10px]"
         >
           {isPersisting ? (
-            <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
           ) : (
-            <Save size={14} className="sm:hidden" aria-hidden="true" />
+            <Save size={14} className="lg:hidden" aria-hidden="true" />
           )}
-          <span className="max-sm:hidden">Save</span>
+          <span className="leading-none">Save</span>
         </button>
         <button
           type="button"
           onClick={onPreview}
-          // The text label is hidden on phones, leaving an icon: name it.
           aria-label="Preview"
-          className="ml-1 flex h-8 shrink-0 items-center gap-2 rounded-lg bg-ink-100 px-3 text-xs font-medium max-sm:ml-0 text-ink-800 transition-colors duration-150 hover:bg-ink-200 max-lg:h-11 max-lg:min-w-11 max-lg:justify-center"
+          className="ml-1 flex h-8 shrink-0 items-center gap-2 rounded-lg bg-ink-100 px-3 text-xs font-medium text-ink-800 transition-colors duration-150 hover:bg-ink-200 max-lg:ml-0 max-lg:h-11 max-lg:w-14 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:px-0 max-lg:text-[10px]"
         >
           <Eye size={14} aria-hidden="true" />
-          <span className="hidden sm:inline">Preview</span>
+          <span className="leading-none">Preview</span>
         </button>
+        {/* Below desktop width, Add to cart and Buy now live in the buy bar
+            at the bottom (with the price), so the top bar never overflows. */}
         <button
           type="button"
           onClick={onAddToCart}
           disabled={isExporting}
-          // The text label is hidden on phones, leaving an icon: name it.
           aria-label={isExporting ? "Preparing your design" : "Add to cart"}
-          className="ml-2 flex h-8 shrink-0 items-center gap-2 rounded-lg bg-ink-100 px-3 text-xs font-semibold max-sm:ml-0 text-ink-800 transition-colors duration-150 hover:bg-ink-200 disabled:opacity-60 max-lg:h-11 max-lg:min-w-11 max-lg:justify-center"
+          className="ml-2 flex h-8 shrink-0 items-center gap-2 rounded-lg bg-ink-100 px-3 text-xs font-semibold text-ink-800 transition-colors duration-150 hover:bg-ink-200 disabled:opacity-60 max-lg:hidden"
         >
           {isExporting ? (
             <Loader2 size={13} className="animate-spin" aria-hidden="true" />
           ) : (
             <ShoppingBag size={13} aria-hidden="true" />
           )}
-          <span className="hidden sm:inline">{isExporting ? "Preparing…" : "Add to cart"}</span>
+          <span>{isExporting ? "Preparing…" : "Add to cart"}</span>
         </button>
         <button
           type="button"
           onClick={onBuyNow}
           disabled={isExporting}
-          className="ml-1 flex h-8 shrink-0 items-center gap-2 rounded-lg bg-brand-500 px-4 text-xs max-lg:h-11 max-sm:ml-0 max-sm:px-3 font-semibold text-white shadow-panel transition-all duration-150 hover:bg-brand-600 hover:shadow-raised disabled:opacity-60 disabled:shadow-none"
+          className="ml-1 flex h-8 shrink-0 items-center gap-2 rounded-lg bg-brand-500 px-4 text-xs font-semibold text-white shadow-panel transition-all duration-150 hover:bg-brand-600 hover:shadow-raised disabled:opacity-60 disabled:shadow-none max-lg:hidden"
         >
           {isExporting ? (
             <Loader2 size={13} className="animate-spin" aria-hidden="true" />

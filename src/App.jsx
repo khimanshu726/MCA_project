@@ -32,6 +32,7 @@ import TermsPage from "./pages/info/TermsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ScrollToTop from "./components/ScrollToTop";
+import StudioLoading from "./customizer/components/studio/StudioLoading.jsx";
 import { CheckoutProvider } from "./context/CheckoutContext";
 import { useCartMerge } from "./hooks/useCartMerge";
 
@@ -44,13 +45,6 @@ function CheckoutLayout() {
 }
 
 // Full-viewport fallback while the lazily-loaded studio chunk downloads.
-function StudioLoading() {
-  return (
-    <div style={{ minHeight: "100dvh", display: "grid", placeItems: "center" }}>
-      <p className="section-copy">Loading the design studio&hellip;</p>
-    </div>
-  );
-}
 
 function App() {
   // Mounted at the router root rather than inside AppLayout so it observes

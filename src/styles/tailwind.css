@@ -43,6 +43,42 @@
   .studio-scope :is(input, textarea, select):focus {
     outline: none;
   }
+
+  /* Buttons and lists too: without this every studio button wore the
+     browser's grey 3D border and padding (which also pushed the phone
+     toolbars past the screen edge), and lists showed bullet dots. */
+  .studio-scope button {
+    border-width: 0;
+    border-style: solid;
+    background-color: transparent;
+    padding: 0;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .studio-scope button:disabled {
+    cursor: default;
+  }
+
+  .studio-scope :is(ul, ol) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* The loading screen's progress bar (StudioLoading.jsx). */
+.studio-loading-bar > span {
+  animation: studio-loading 1.4s ease-in-out infinite;
+}
+
+@keyframes studio-loading {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
 }
 
 /* Brand tokens mirrored from styles.css so the new cart/design-system
