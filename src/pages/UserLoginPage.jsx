@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from "react-router-dom";
 import AuthSplitShell from "../components/AuthSplitShell";
+import Seo from "../components/Seo";
 import CustomerLoginCard from "../components/CustomerLoginCard";
 import { useUserAuth } from "../context/UserAuthContext";
 
@@ -21,17 +22,31 @@ function UserLoginPage() {
   }
 
   return (
-    <AuthSplitShell
-      eyebrow="Welcome back!"
-      title={preferPhone ? "Keep your design on every device" : "Login to your account"}
-      subtitle={
-        preferPhone
-          ? "Enter your mobile number and we'll text you a code. Your design is waiting for you."
-          : "Sign in to pick up your saved cart, delivery details, and print-ready orders."
-      }
-    >
-      <CustomerLoginCard destination={destination} preferPhone={preferPhone} />
-    </AuthSplitShell>
+    <>
+      <Seo
+        title={preferPhone ? "Sign in with your phone" : "Sign in"}
+        path="/login"
+        noindex
+      />
+      <AuthSplitShell
+        eyebrow="Welcome back!"
+        title={
+          preferPhone
+            ? "Keep your design on every device"
+            : "Login to your account"
+        }
+        subtitle={
+          preferPhone
+            ? "Enter your mobile number and we'll text you a code. Your design is waiting for you."
+            : "Sign in to pick up your saved cart, delivery details, and print-ready orders."
+        }
+      >
+        <CustomerLoginCard
+          destination={destination}
+          preferPhone={preferPhone}
+        />
+      </AuthSplitShell>
+    </>
   );
 }
 

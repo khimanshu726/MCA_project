@@ -6,7 +6,7 @@ import CollectionCard from "../components/CollectionCard";
 import { useProducts } from "../hooks/useProducts";
 import { useCollections } from "../hooks/useCollections";
 import { designTypeCounts } from "./CollectionPage";
-import { categoryFamily, categoryInfo, categoryLabel, categoryMenu, parentCategory } from "../data";
+import { categoryFamily, categoryInfo, categoryLabel, categoryMenu, occasionListing, parentCategory } from "../data";
 
 // Stable fallback so memoised values depending on the list don't recompute
 // on every render while the query is still loading.
@@ -24,7 +24,9 @@ export const categoryOptionsFromItems = (items) => {
 
 function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const category = searchParams.get("category") ?? "All";
+  // An occasion (/products?occasion=shop-opening) lists several categories.
+  const occasion = occasionListing(searchParams.get("occasion"));
+  const category = occasion ? "All" : (searchParams.get("category") ?? "All");
   const query = searchParams.get("q") ?? "";
   const sort = searchParams.get("sort") ?? "featured";
   const activeType = searchParams.get("type") ?? "All";
@@ -37,8 +39,8 @@ function ProductsPage() {
   //   header category with categories under it (Invitations, which holds
   //   Wedding Cards) lists them all together.
   // - All products keeps one card per collection. A search finds designs one by one.
-  const family = category === "All" ? [category] : categoryFamily(category);
-  const isCategoryView = category !== "All" && !query;
+  const family = occasion ? occasion.categories : category === "All" ? [category] : categoryFamily(category);
+  const isCategoryView = (occasion || category !== "All") && !query;
   const { data, isLoading, isError, refetch } = useProducts({
     category,
     categories: isCategoryView && family.length > 1 ? family : undefined,
@@ -90,9 +92,11 @@ function ProductsPage() {
     : visibleProducts;
 
   const resultCount = visibleProducts.length + visibleCollections.length;
-  const isAll = category === "All";
-  const label = isAll ? "All products" : categoryLabel(category);
-  const intro = isAll
+  const isAll = category === "All" && !occasion;
+  const label = occasion ? occasion.title : isAll ? "All products" : categoryLabel(category);
+  const intro = occasion
+    ? occasion.description
+    : isAll
     ? "Business cards, wedding cards, packaging and more: designed online, printed in Purnia, delivered across India."
     : categoryInfo(category)?.description || `Custom ${label.toLowerCase()}, designed online and printed to order.`;
 
@@ -112,7 +116,13 @@ function ProductsPage() {
 
   return (
     <main className="page-stack">
-      {category && category !== "All" ? (
+      {occasion ? (
+        <Seo
+          title={`Print for ${occasion.title}`}
+          description={occasion.description}
+          path={`/products?occasion=${occasion.id}`}
+        />
+      ) : category && category !== "All" ? (
         <Seo
           title={label}
           description={`Shop custom ${label.toLowerCase()} at Elite Impressions — design online, order in bulk, and reorder fast.`}

@@ -6,7 +6,8 @@ import { whatsappUrl } from "../config/business";
  * Floating "WhatsApp us" button on every shop page. Most print orders in India
  * start on WhatsApp; the chat opens with the page the customer is looking at
  * already in the message, so we know which product they mean.
- * Hidden during checkout, where it would sit over the payment step.
+ * Hidden in the cart and during checkout, where it sat on top of the
+ * "Proceed to checkout" and payment buttons.
  */
 export const whatsappMessageFor = (pathname, href) =>
   /^\/products\/[^/]+/.test(pathname) || /^\/collections\//.test(pathname)
@@ -15,7 +16,7 @@ export const whatsappMessageFor = (pathname, href) =>
 
 function WhatsAppButton() {
   const { pathname } = useLocation();
-  if (pathname.startsWith("/checkout")) return null;
+  if (pathname === "/cart" || pathname.startsWith("/checkout")) return null;
 
   const href = typeof window === "undefined" ? "" : window.location.href;
 

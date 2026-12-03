@@ -7,6 +7,7 @@ import Button from "../components/ui/Button";
 import ListSkeleton from "../components/ui/ListSkeleton";
 import { useUserAuth } from "../context/UserAuthContext";
 import { useAddressManager } from "../hooks/useAddressManager";
+import Seo from "../components/Seo";
 
 /**
  * The saved address book, outside a checkout.
@@ -51,6 +52,7 @@ function AccountAddressesPage() {
 
   return (
     <main className="page-stack">
+      <Seo title="Saved addresses" path="/account/addresses" noindex />
       <section className="section-panel">
         <Link to="/account" className="mb-4 inline-flex items-center gap-1 text-sm text-ink-600 hover:text-brand-600">
           <ChevronLeft size={15} aria-hidden="true" />

@@ -4,16 +4,17 @@ import { getProductById } from "../services/productStore.js";
 import { injectMeta, notFoundRouteMeta, resolveRouteMeta } from "../services/seoMeta.js";
 
 /**
- * Server-side prerender for crawlers. The storefront is a client-rendered SPA, so
- * the raw HTML is an empty shell — fine for Google (it renders JS) but slow to
- * index, and invisible to social link-preview bots that never run JavaScript.
+ * Server-side prerender of every page's head and a little content. The
+ * storefront is a client-rendered SPA, so its raw HTML used to be an empty
+ * shell with one generic title: link previews and crawlers that don't run
+ * JavaScript saw nothing, and every tab showed "Elite Impressions | Premium
+ * Print Shop" until the app loaded.
  *
- * For a recognized bot requesting an HTML page, this injects the route's real
- * title, description, canonical, Open Graph, and structured data into the HTML
- * shell (product pages get their data looked up from the DB). Real users are
- * untouched — they get the normal SPA and hydrate as before. The injected
- * metadata is the same the client renders, so this is equivalent content, not
- * cloaking. Any failure falls through to the normal shell.
+ * For any HTML page request (people and bots alike) this injects the route's
+ * real title, description, canonical, Open Graph and structured data, plus the
+ * page heading and description inside #root (product pages get their data
+ * from the DB). The app removes the injected head tags when it starts and
+ * renders the same ones itself. Any failure falls through to the plain shell.
  */
 const BOT_UA =
   /(googlebot|google-inspectiontool|bingbot|slurp|duckduckbot|baiduspider|yandex(bot)?|facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|slackbot|telegrambot|discordbot|pinterest|redditbot|applebot|petalbot|bytespider|embedly|quora link preview|outbrain|vkshare|w3c_validator|semrushbot|ahrefsbot|screaming frog)/i;
@@ -42,9 +43,10 @@ const isNonPageRequest = (p) =>
 
 export const createBotPrerender = (distPath) => async (req, res, next) => {
   const ua = req.headers["user-agent"] || "";
-  if (req.method !== "GET" || !BOT_UA.test(ua) || isNonPageRequest(req.path)) {
+  if (req.method !== "GET" || isNonPageRequest(req.path)) {
     return next();
   }
+  const isBot = BOT_UA.test(ua);
 
   const template = readTemplate(distPath);
   if (!template) return next();
@@ -66,7 +68,9 @@ export const createBotPrerender = (distPath) => async (req, res, next) => {
         : resolveRouteMeta(req.path, req.query.category || null, product, collection);
     res.status(status);
     res.set("Content-Type", "text/html; charset=utf-8");
-    res.set("Cache-Control", "public, max-age=300");
+    // Bots may cache a few minutes; browsers revalidate so a deploy shows
+    // up at once (the page names this deploy's script files).
+    res.set("Cache-Control", isBot ? "public, max-age=300" : "no-cache");
     return res.send(injectMeta(template, meta));
   } catch (error) {
     console.error("[botPrerender] failed, serving shell:", error?.message || error);

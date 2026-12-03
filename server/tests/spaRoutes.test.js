@@ -150,7 +150,7 @@ describe("storefront HTML responses", () => {
       .get("/collections/wedding-invitation-suite")
       .set("User-Agent", "Mozilla/5.0 (compatible; Googlebot/2.1)");
     expect(res.status).toBe(200);
-    expect(res.text).toContain("<title>Wedding Invitation Suite | Elite Impressions</title>");
+    expect(res.text).toContain("<title data-ssr>Wedding Invitation Suite | Elite Impressions</title>");
     expect(res.text).toContain("/collections/wedding-invitation-suite");
     expect(res.text).toContain("https://example.com/cover.jpg");
   });
@@ -163,15 +163,26 @@ describe("storefront HTML responses", () => {
   it("gives crawlers a 404 with noindex Page not found metadata for an unknown URL", async () => {
     const res = await request(app).get("/this-page-does-not-exist").set("User-Agent", "Googlebot/2.1");
     expect(res.statusCode).toBe(404);
-    expect(res.text).toContain("<title>Page not found | Elite Impressions</title>");
-    expect(res.text).toContain('<meta name="robots" content="noindex, follow" />');
+    expect(res.text).toContain("<title data-ssr>Page not found | Elite Impressions</title>");
+    expect(res.text).toContain('<meta name="robots" content="noindex, follow" data-ssr />');
+  });
+
+  it("gives people the page's own title and heading in the first HTML, not a blank page", async () => {
+    const res = await request(app)
+      .get("/products/classic-card")
+      .set("User-Agent", "Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile Safari/537.36");
+    expect(res.statusCode).toBe(200);
+    expect(res.text).toContain("<title data-ssr>Classic Visiting Card | Elite Impressions</title>");
+    expect(res.text).toContain('<main class="ssr-shell"><h1>Classic Visiting Card</h1>');
+    // Browsers revalidate (a new deploy names new script files); bots may cache.
+    expect(res.headers["cache-control"]).toBe("no-cache");
   });
 
   it("still gives crawlers the product's own metadata with 200 for a real product", async () => {
     const res = await request(app).get("/products/classic-card").set("User-Agent", "Googlebot/2.1");
     expect(res.statusCode).toBe(200);
-    expect(res.text).toContain("<title>Classic Visiting Card | Elite Impressions</title>");
-    expect(res.text).toContain('<meta name="robots" content="index, follow" />');
+    expect(res.text).toContain("<title data-ssr>Classic Visiting Card | Elite Impressions</title>");
+    expect(res.text).toContain('<meta name="robots" content="index, follow" data-ssr />');
   });
 });
 

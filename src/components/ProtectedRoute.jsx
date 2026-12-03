@@ -18,7 +18,7 @@ import EmailVerificationGate from "./auth/EmailVerificationGate";
  * it needs an identity ("Sign in to view your orders") instead of a generic
  * prompt.
  */
-function ProtectedRoute({ children, reason = "Sign in to continue", requireVerified = true }) {
+function ProtectedRoute({ children, reason = "Sign in to continue", requireVerified = true, preferPhone = false }) {
   const { isAuthenticated, isLoading, authUser, refreshProfile } = useUserAuth();
   const { openAuth } = useAuthModal();
   const navigate = useNavigate();
@@ -32,7 +32,7 @@ function ProtectedRoute({ children, reason = "Sign in to continue", requireVerif
     }
 
     let active = true;
-    openAuth({ reason }).then((signedIn) => {
+    openAuth({ reason, preferPhone }).then((signedIn) => {
       if (active && !signedIn) {
         navigate("/", { replace: true });
       }
@@ -41,7 +41,7 @@ function ProtectedRoute({ children, reason = "Sign in to continue", requireVerif
     return () => {
       active = false;
     };
-  }, [isLoading, isAuthenticated, openAuth, navigate, reason]);
+  }, [isLoading, isAuthenticated, openAuth, navigate, reason, preferPhone]);
 
   // While the session is being restored, hold a neutral skeleton rather than
   // words — on a fast connection this is one or two frames, and a sentence that

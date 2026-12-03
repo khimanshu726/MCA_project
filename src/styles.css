@@ -631,6 +631,89 @@ h4 { font-size: 1rem; font-weight: 600; font-family: var(--font-sans); letter-sp
 .category-link:hover { color: var(--ink-950); background: rgba(255, 255, 255, 0.7); }
 .category-link.active { color: var(--ink-950); background: #fff; box-shadow: var(--shadow-xs); }
 
+/* Anchors (#bulk), headings and focused fields stop below the sticky header,
+   whatever its height (set by AppHeader). */
+html { scroll-padding-top: calc(var(--header-h, 120px) + 12px); }
+
+/* "Added to cart · View cart" (CartAddedNotice.jsx). */
+.cart-added-notice {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  border-radius: 16px;
+  background: var(--ink-950);
+  color: #fff;
+  box-shadow: 0 12px 32px rgba(15, 18, 22, 0.28);
+  animation: cart-added-in 0.2s var(--ease-out);
+}
+@keyframes cart-added-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.cart-added-icon { color: #5fd38d; flex-shrink: 0; }
+.cart-added-notice p { margin: 0; flex: 1; min-width: 0; display: flex; flex-direction: column; color: #fff; line-height: 1.3; }
+.cart-added-notice p strong { font-size: 0.92rem; }
+.cart-added-notice p span { font-size: 0.8rem; color: rgba(255, 255, 255, 0.72); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cart-added-link {
+  flex-shrink: 0;
+  padding: 0.5rem 0.85rem;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink-950) !important;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.cart-added-close { flex-shrink: 0; display: inline-flex; padding: 0.35rem; border: 0; background: transparent; color: rgba(255, 255, 255, 0.7); cursor: pointer; border-radius: 8px; }
+.cart-added-close:hover { color: #fff; }
+/* Above the phone buy bar on product pages. */
+@media (max-width: 900px) { .cart-added-notice { bottom: calc(6rem + env(safe-area-inset-bottom)); } }
+
+/* The page heading and description the server puts in the HTML before the
+   app loads (server/services/seoMeta.js injectMeta). */
+.ssr-shell { max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem; color: var(--ink-700); }
+.ssr-shell h1 { font-family: var(--font-display); font-size: 2rem; margin: 0 0 0.75rem; color: var(--ink-950); }
+
+/* The phone menu's Help links; hidden on wider screens. */
+.help-nav { display: none; }
+
+/* Wider screens: the nav is one line (no wrapping into a second row inside
+   the pills), and it folds away once the page is scrolled, leaving only the
+   dark band with logo, search and cart. It comes back at the top of the page,
+   or while it holds focus. */
+@media (min-width: 901px) {
+  .header-nav-row {
+    flex-wrap: nowrap;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    max-height: 72px;
+    overflow: hidden;
+    transition: max-height 0.25s var(--ease-out), padding 0.25s var(--ease-out), opacity 0.2s ease;
+  }
+  .site-header.is-compact .header-nav-row:not(:focus-within) {
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+    border-top-color: transparent;
+  }
+  .site-nav { flex-wrap: nowrap; flex-shrink: 0; }
+  .site-nav .nav-link { white-space: nowrap; padding: 0.4rem 0.85rem; }
+  .category-nav {
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .category-nav::-webkit-scrollbar { display: none; }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: reduce) {
+  .header-nav-row { transition: none; }
+}
+
 @media (max-width: 900px) {
   .header-main-row { grid-template-columns: auto auto; gap: 0.6rem 1rem; padding: 0.6rem var(--page-gutter) 0.7rem; }
   /* Logo and account icons share the first line, search the second (the
@@ -931,12 +1014,8 @@ h4 { font-size: 1rem; font-weight: 600; font-family: var(--font-sans); letter-sp
 }
 .hero-cinematic-sub { font-size: 1.08rem; color: var(--ink-600); max-width: 48ch; }
 
-/* Entrance motion reuses the fadeInUp keyframe defined later in this file. */
-.hero-cinematic-copy > * { animation: fadeInUp 0.8s var(--ease-out) both; }
-.hero-cinematic-copy > *:nth-child(1) { animation-delay: 0.05s; }
-.hero-cinematic-copy > *:nth-child(2) { animation-delay: 0.15s; }
-.hero-cinematic-copy > *:nth-child(3) { animation-delay: 0.25s; }
-.hero-cinematic-copy > *:nth-child(4) { animation-delay: 0.35s; }
+/* No entrance animation on the hero copy: it is the first thing on the
+   screen, and fading it in left phones showing an empty hero for seconds. */
 .hero-cinematic-copy > *:nth-child(5) { animation-delay: 0.45s; }
 
 /* Asset divider straddling the hero/next-section seam. Negative margins equal to
@@ -1137,7 +1216,8 @@ h4 { font-size: 1rem; font-weight: 600; font-family: var(--font-sans); letter-sp
 
 .trust-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  /* Four facts: one row, or two by two, never three and a lone fourth. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
   background: #fff;
   border: 1px solid var(--stroke);
@@ -1475,6 +1555,51 @@ h4 { font-size: 1rem; font-weight: 600; font-family: var(--font-sans); letter-sp
 
 /* Hindi alongside an English heading, quieter than the heading itself. */
 .heading-hindi { color: var(--ink-500); font-weight: 400; font-size: 0.7em; white-space: nowrap; }
+
+/* "How ordering works": four numbered steps in a row (two by two on phones). */
+@media (max-width: 1000px) { .trust-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .trust-strip { grid-template-columns: 1fr; } }
+.order-steps-panel { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+.order-steps-heading { font-size: clamp(1.25rem, 2vw, 1.6rem); margin: 0 0 1rem; }
+.order-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+.order-steps li { display: flex; gap: 0.75rem; align-items: flex-start; }
+.order-step-number {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.order-step-text { display: flex; flex-direction: column; gap: 0.15rem; }
+.order-step-text strong { color: var(--ink-950); font-size: 0.98rem; }
+.order-step-text span { color: var(--ink-600); font-size: 0.85rem; line-height: 1.4; }
+@media (max-width: 720px) {
+  .order-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+  .order-step-text span { font-size: 0.8rem; }
+}
+
+/* A shorter hero on phones, so "Shop all products" is on the first screen. */
+@media (max-width: 720px) {
+  .hero-cinematic-inner { padding-top: 1.75rem; padding-bottom: 1.75rem; }
+  .hero-cinematic-sub { display: none; }
+  .hero-cinematic-title { font-size: 2.3rem; }
+  .hero-cinematic-lead { font-size: 1.2rem; margin-top: 0.5rem; }
+  .hero-cinematic-hindi { font-size: 0.95rem; margin-top: 0.4rem; }
+  .hero-cinematic-copy .action-row { margin-top: 1rem; }
+}
 
 /* "Shop by occasion": a row of large chips that scrolls sideways on phones. */
 .occasion-panel .section-heading { margin-bottom: 1rem; }
@@ -1954,6 +2079,28 @@ h4 { font-size: 1rem; font-weight: 600; font-family: var(--font-sans); letter-sp
   font-size: 0.78rem;
   color: var(--ink-700);
 }
+
+/* Size / colour choices on apparel (ProductOptions.jsx). */
+.product-options { display: flex; flex-direction: column; gap: 0.85rem; }
+.product-option { border: 0; margin: 0; padding: 0; min-width: 0; }
+.product-option legend { padding: 0; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--ink-800); }
+.product-option legend span { font-weight: 500; color: var(--ink-600); }
+.product-option-values { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.product-option-values button {
+  min-width: 2.75rem;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink-800);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.product-option-values button:hover { border-color: var(--ink-400); }
+.product-option-values button.is-selected { border-color: var(--ink-950); background: var(--ink-950); color: #fff; }
+.product-option-hint { margin: 0.35rem 0 0; font-size: 0.78rem; color: var(--ink-500); }
 
 /* "Check delivery" by pincode. */
 .delivery-estimate { display: flex; flex-direction: column; gap: 0.45rem; margin: 0; }
@@ -3081,15 +3228,8 @@ select {
 }
 .fade-in { animation: fadeIn 0.5s var(--ease-out) both; }
 
-.hero-copy > * { animation: fadeInUp 0.8s var(--ease-out) both; }
-.hero-copy > *:nth-child(1) { animation-delay: 0.05s; }
-.hero-copy > *:nth-child(2) { animation-delay: 0.15s; }
-.hero-copy > *:nth-child(3) { animation-delay: 0.25s; }
-.hero-copy > *:nth-child(4) { animation-delay: 0.35s; }
-.hero-copy > *:nth-child(5) { animation-delay: 0.45s; }
-.hero-banner { animation: fadeIn 1s var(--ease-out) both; animation-delay: 0.3s; }
-
-.section-panel { animation: fadeInUp 0.7s var(--ease-out) both; }
+/* Page content (heroes, section panels) is shown at once, not faded in:
+   the fade made pages look washed-out and broken for a moment. */
 
 /* ==========================================================================
    Skeleton loaders
@@ -4157,6 +4297,28 @@ textarea {
     border-radius: var(--r-sm);
     font-size: 0.95rem;
   }
+  .header-nav-row.is-open .help-nav {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 0.2rem;
+    padding: 0.25rem 0 0.5rem;
+  }
+  .header-nav-row.is-open .help-nav::before {
+    content: "Help";
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+    padding: 0.25rem 0.9rem 0.35rem;
+  }
+  .header-nav-row.is-open .help-nav .category-link {
+    padding: 0.85rem 0.9rem;
+    border-radius: var(--r-sm);
+    font-size: 0.95rem;
+    color: var(--ink-800);
+  }
+  .help-nav-whatsapp { display: inline-flex; align-items: center; gap: 0.4rem; color: #178f47 !important; font-weight: 600; }
 }
 
 @media (prefers-reduced-motion: reduce) {

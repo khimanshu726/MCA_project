@@ -1,5 +1,7 @@
+import { useEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { ShoppingBag, Menu, X, Heart } from "lucide-react";
+import { ShoppingBag, Menu, X, Heart, MessageCircle } from "lucide-react";
+import { whatsappUrl } from "../config/business";
 import { categoryMenu, navigationLinks, parentCategory } from "../data";
 import SearchAutocomplete from "./SearchAutocomplete";
 import AccountMenu from "./AccountMenu";
@@ -95,8 +97,55 @@ function CategoryNav({ onCloseMobile }) {
   );
 }
 
+// In the phone menu only: the pages people look for when they need help.
+const HELP_LINKS = [
+  { to: "/account/orders", label: "Track your order" },
+  { to: "/contact", label: "Contact us" },
+  { to: "/faq", label: "FAQ" },
+  { to: "/about", label: "About us" },
+];
+
+function HelpNav({ onCloseMobile }) {
+  return (
+    <nav className="help-nav" aria-label="Help">
+      {HELP_LINKS.map((link) => (
+        <Link key={link.to} className="category-link" to={link.to} onClick={onCloseMobile}>
+          {link.label}
+        </Link>
+      ))}
+      <a
+        className="category-link help-nav-whatsapp"
+        href={whatsappUrl("Hi Elite Impressions, I have a question.")}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <MessageCircle size={16} aria-hidden="true" /> WhatsApp us
+      </a>
+    </nav>
+  );
+}
+
+/**
+ * Keeps --header-h on <html> equal to the header's real height, so
+ * scroll-padding-top (styles.css) stops headings, #anchors and focused fields
+ * from landing underneath the sticky header.
+ */
+function useHeaderHeightVar(ref) {
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return undefined;
+    const update = () => document.documentElement.style.setProperty("--header-h", `${Math.round(node.offsetHeight)}px`);
+    update();
+    if (typeof ResizeObserver !== "function") return undefined;
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [ref]);
+}
+
 function AppHeader({
   isScrolled,
+  isCompact = false,
   isHidden = false,
   searchTerm,
   onSearchTermChange,
@@ -107,8 +156,10 @@ function AppHeader({
   onToggleMobile,
   onCloseMobile,
 }) {
+  const headerRef = useRef(null);
+  useHeaderHeightVar(headerRef);
   return (
-    <header className={`site-header ${isScrolled ? "is-scrolled" : ""} ${isHidden ? "is-hidden" : ""}`}>
+    <header ref={headerRef} className={`site-header ${isScrolled ? "is-scrolled" : ""} ${isCompact ? "is-compact" : ""} ${isHidden ? "is-hidden" : ""}`}>
       {/* The dark top band: logo, search and account, full width. */}
       <div className="header-top-band">
         <div className="header-main-row">
@@ -132,6 +183,7 @@ function AppHeader({
       <div className={`header-nav-row ${mobileOpen ? "is-open" : ""}`}>
         <PrimaryNav />
         <CategoryNav onCloseMobile={onCloseMobile} />
+        <HelpNav onCloseMobile={onCloseMobile} />
       </div>
     </header>
   );

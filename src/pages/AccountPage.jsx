@@ -6,6 +6,7 @@ import { useOrders } from "../hooks/useOrders";
 import { useAddresses } from "../hooks/useAddresses";
 import { useWishlist } from "../hooks/useWishlist";
 import { useDesigns } from "../hooks/useDesigns";
+import Seo from "../components/Seo";
 
 const formatDate = (isoString) =>
   new Date(isoString).toLocaleDateString("en-IN", {
@@ -35,6 +36,7 @@ function AccountPage() {
 
   return (
     <main className="page-stack">
+      <Seo title="My account" path="/account" noindex />
       <section className="section-panel">
         <div className="section-heading">
           <p className="eyebrow">User Dashboard</p>

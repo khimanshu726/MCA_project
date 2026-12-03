@@ -7,6 +7,7 @@ import { buildSearchDocument, searchDocuments, getHighlightSegments } from "../u
 import { getOptimizedImageUrl } from "../utils/imageUrl";
 import { POPULAR_SEARCHES, EMPTY_STATE_SUGGESTIONS } from "../config/searchSuggestions";
 import { productPath } from "../utils/productPath";
+import { categoryLabel } from "../data";
 
 // Stable fallback so memoised values depending on the list don't recompute
 // on every render while the query is still loading.
@@ -187,7 +188,7 @@ function SearchAutocomplete({ searchTerm, onSearchTermChange }) {
             <span className="search-suggestion-name">
               <HighlightedText text={product.name} query={debouncedTerm} />
             </span>
-            <span className="search-suggestion-meta">{product.category}</span>
+            <span className="search-suggestion-meta">{categoryLabel(product.category)}</span>
           </span>
           <span className="search-suggestion-price">Starting {currency.format(product.price)}</span>
         </li>
@@ -223,7 +224,7 @@ function SearchAutocomplete({ searchTerm, onSearchTermChange }) {
         <input
           id="store-search"
           type="search"
-          placeholder="Search cards, invitations, banners, mugs..."
+          placeholder="Search products"
           value={searchTerm}
           onChange={(event) => {
             onSearchTermChange(event.target.value);

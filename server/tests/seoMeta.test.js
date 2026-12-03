@@ -63,10 +63,12 @@ describe("injectMeta", () => {
     const meta = resolveRouteMeta("/", null, null);
     const html = injectMeta(TEMPLATE, meta);
 
-    expect((html.match(/<title>/g) || []).length).toBe(1);
-    expect(html).toMatch(/<title>[^<]*Printing Press in Purnia[^<]*<\/title>/);
+    expect((html.match(/<title/g) || []).length).toBe(1);
+    expect(html).toMatch(/<title data-ssr>[^<]*Printing Press in Purnia[^<]*<\/title>/);
     expect((html.match(/rel="canonical"/g) || []).length).toBe(1);
-    expect(html).toContain(`<link rel="canonical" href="${APEX}/" />`);
+    expect(html).toContain(`<link rel="canonical" href="${APEX}/" data-ssr />`);
+    // The page heading is in the HTML before any JavaScript runs.
+    expect(html).toMatch(/<div id="root"><main class="ssr-shell"><h1>Printing Press in Purnia, Bihar<\/h1>/);
     expect(html).toContain('property="og:title"');
     expect(html).toContain('application/ld+json');
     // JSON-LD must be closed safely (no raw </script> breaking the tag).

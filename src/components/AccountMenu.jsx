@@ -23,7 +23,7 @@ const firstNameOf = (user) => {
 };
 
 /**
- * Amazon-style account control: a two-line "Hello, <name> / Account & Lists"
+ * Account control: "Sign in" for guests, "Hi, <name> / My account"
  * trigger that opens a flyout of account links. Opens on hover (desktop) and
  * on click/tap (touch + keyboard); closes on outside click, Escape, and route
  * change. Signed out, it invites the customer to sign in.
@@ -110,15 +110,18 @@ function AccountMenu() {
         className="account-menu-trigger nav-link utility-link"
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={isAuthenticated ? "Account and lists" : "Sign in to your account"}
+        aria-label={isAuthenticated ? "My account" : "Sign in to your account"}
         onClick={() => (isAuthenticated ? setOpen((value) => !value) : handleSignIn())}
       >
         <User size={18} strokeWidth={1.8} aria-hidden="true" className="account-menu-icon" />
         <span className="account-menu-labels">
-          <span className="account-menu-greeting">Hello, {greetingName}</span>
+          {/* Plain words: "Sign in" before, "My account" after (the old
+              "Hello, sign in / Account & Lists" copied Amazon, and there are
+              no lists here). */}
+          {isAuthenticated ? <span className="account-menu-greeting">Hi, {greetingName}</span> : null}
           <span className="account-menu-title">
-            Account &amp; Lists
-            <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
+            {isAuthenticated ? "My account" : "Sign in"}
+            {isAuthenticated ? <ChevronDown size={14} strokeWidth={2} aria-hidden="true" /> : null}
           </span>
         </span>
       </button>

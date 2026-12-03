@@ -194,7 +194,7 @@ function ProjectName({ value, onChange }) {
       type="button"
       onClick={() => setIsEditing(true)}
       title="Rename project"
-      className="max-w-44 truncate rounded-lg px-2 py-1 text-sm font-medium text-ink-900 transition-colors hover:bg-ink-100 max-sm:hidden"
+      className="max-w-44 truncate rounded-lg px-2 py-1 text-sm font-medium text-ink-900 transition-colors hover:bg-ink-100 max-sm:hidden xl:max-w-80"
     >
       {value}
     </button>

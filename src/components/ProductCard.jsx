@@ -66,7 +66,13 @@ function ProductCard({ product, className = "" }) {
           absolutely-positioned link stretched over the card, below the
           interactive controls (lifted above it in CSS). Pointer convenience
           only — the product name is the real, focusable link. */}
-      <Link to={productPath(product)} className="product-card-overlay-link" aria-hidden="true" tabIndex={-1} />
+      <Link
+        to={productPath(product)}
+        className="product-card-overlay-link"
+        aria-hidden="true"
+        tabIndex={-1}
+        aria-label={product.name}
+      />
     </article>
   );
 }

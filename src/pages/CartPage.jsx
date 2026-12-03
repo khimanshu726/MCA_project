@@ -4,6 +4,7 @@ import CartItemCard from "../components/cart/CartItemCard";
 import CartSkeleton from "../components/cart/CartSkeleton";
 import EmptyCartState from "../components/cart/EmptyCartState";
 import FrequentlyBoughtTogether from "../components/cart/FrequentlyBoughtTogether";
+import { useFrequentlyBoughtTogether } from "../hooks/useFrequentlyBoughtTogether";
 import MobileCheckoutBar from "../components/cart/MobileCheckoutBar";
 import OrderSummaryCard from "../components/cart/OrderSummaryCard";
 import RecentlyViewed from "../components/cart/RecentlyViewed";
@@ -14,6 +15,7 @@ import Toast from "../components/ui/Toast";
 import Button from "../components/ui/Button";
 import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
+import Seo from "../components/Seo";
 
 function CartPage() {
   const navigate = useNavigate();
@@ -40,7 +42,9 @@ function CartPage() {
 
   useEffect(() => {
     setSelectedIds((prev) => {
-      const next = new Set([...prev].filter((id) => items.some((item) => item.productId === id)));
+      const next = new Set(
+        [...prev].filter((id) => items.some((item) => item.productId === id)),
+      );
       return next.size === prev.size ? prev : next;
     });
   }, [items]);
@@ -52,17 +56,39 @@ function CartPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [couponError]);
 
-  const activeItems = useMemo(() => items.filter((item) => !item.savedForLater), [items]);
-  const savedItems = useMemo(() => items.filter((item) => item.savedForLater), [items]);
-  const selectableItems = useMemo(() => activeItems.filter((item) => !item.isOutOfStock), [activeItems]);
-  const allSelected = selectableItems.length > 0 && selectableItems.every((item) => selectedIds.has(item.productId));
+  const activeItems = useMemo(
+    () => items.filter((item) => !item.savedForLater),
+    [items],
+  );
+  // Same query (and cache) as the Frequently bought together rail, so the
+  // "You may also like" rail can leave those products out.
+  const { data: boughtTogether } = useFrequentlyBoughtTogether(
+    activeItems[0]?.productId,
+    8,
+  );
+  const savedItems = useMemo(
+    () => items.filter((item) => item.savedForLater),
+    [items],
+  );
+  const selectableItems = useMemo(
+    () => activeItems.filter((item) => !item.isOutOfStock),
+    [activeItems],
+  );
+  const allSelected =
+    selectableItems.length > 0 &&
+    selectableItems.every((item) => selectedIds.has(item.productId));
 
   // Checkout only ever includes purchasable items — active, in-stock, not
   // saved for later. Selection drives bulk delete, not partial checkout.
   const purchasableCartItems = useMemo(
     () =>
       cartItems.filter((item) =>
-        activeItems.some((entry) => entry.productId === item.id && !entry.isOutOfStock && !entry.isMissing),
+        activeItems.some(
+          (entry) =>
+            entry.productId === item.id &&
+            !entry.isOutOfStock &&
+            !entry.isMissing,
+        ),
       ),
     [cartItems, activeItems],
   );
@@ -77,7 +103,11 @@ function CartPage() {
   };
 
   const toggleSelectAll = () => {
-    setSelectedIds(allSelected ? new Set() : new Set(selectableItems.map((item) => item.productId)));
+    setSelectedIds(
+      allSelected
+        ? new Set()
+        : new Set(selectableItems.map((item) => item.productId)),
+    );
   };
 
   const handleRemove = async (productId) => {
@@ -101,11 +131,15 @@ function CartPage() {
     await Promise.all(ids.map((id) => removeFromCart(id)));
     setSelectedIds(new Set());
     setBulkDeleteOpen(false);
-    pushToast({ type: "success", message: `${ids.length} item${ids.length === 1 ? "" : "s"} removed.` });
+    pushToast({
+      type: "success",
+      message: `${ids.length} item${ids.length === 1 ? "" : "s"} removed.`,
+    });
   };
 
   return (
     <main className="page-stack">
+      <Seo title="Your cart" path="/cart" noindex />
       <Toast toast={toast} onDismiss={dismiss} />
 
       <section className="section-panel">
@@ -113,7 +147,9 @@ function CartPage() {
           <p className="eyebrow">Cart</p>
           <h2>Review your items before checkout.</h2>
           <p className="section-copy">
-            Adjust quantities, save items for later, and apply a coupon before continuing to delivery and payment.
+            {isAuthenticated
+              ? "Adjust quantities, save items for later, and apply a coupon before continuing to delivery and payment."
+              : "Adjust quantities and apply a coupon before continuing to delivery and payment."}
           </p>
         </div>
 
@@ -144,13 +180,17 @@ function CartPage() {
                     onRemove={handleRemove}
                     onToggleSaveForLater={toggleSaveForLater}
                     isAuthenticated={isAuthenticated}
-                    isQuantityPending={pendingQuantityProductId === item.productId}
+                    isQuantityPending={
+                      pendingQuantityProductId === item.productId
+                    }
                   />
                 ))}
 
                 {savedItems.length > 0 ? (
                   <div className="mt-4">
-                    <h3 className="mb-3 font-display text-lg text-ink-900">Saved for later ({savedItems.length})</h3>
+                    <h3 className="mb-3 font-display text-lg text-ink-900">
+                      Saved for later ({savedItems.length})
+                    </h3>
                     <div className="flex flex-col gap-4">
                       {savedItems.map((item) => (
                         <CartItemCard
@@ -162,7 +202,9 @@ function CartPage() {
                           onRemove={handleRemove}
                           onToggleSaveForLater={toggleSaveForLater}
                           isAuthenticated={isAuthenticated}
-                          isQuantityPending={pendingQuantityProductId === item.productId}
+                          isQuantityPending={
+                            pendingQuantityProductId === item.productId
+                          }
                         />
                       ))}
                     </div>
@@ -172,23 +214,29 @@ function CartPage() {
             )}
           </div>
 
-          <aside className="flex flex-col gap-4">
-            <OrderSummaryCard
-              pricing={pricing}
-              itemCount={purchasableCartItems.length}
-              onCheckout={() => navigate("/checkout/address")}
-              canCheckout={purchasableCartItems.length > 0}
-              checkoutDisabledReason={
-                purchasableCartItems.length === 0 ? "Add at least one available product to continue." : ""
-              }
-              isPlacingOrder={false}
-              isAuthenticated={isAuthenticated}
-              isApplyingCoupon={isApplyingCoupon}
-              onApplyCoupon={applyCoupon}
-              onRemoveCoupon={removeCoupon}
-              ctaLabel="Proceed to checkout"
-            />
-          </aside>
+          {/* No summary for an empty cart ("Shipping: Free" on nothing). */}
+          {isLoading || items.length > 0 ? (
+            <aside className="flex flex-col gap-4">
+              <OrderSummaryCard
+                shippingAtCheckout
+                pricing={pricing}
+                itemCount={purchasableCartItems.length}
+                onCheckout={() => navigate("/checkout/address")}
+                canCheckout={purchasableCartItems.length > 0}
+                checkoutDisabledReason={
+                  purchasableCartItems.length === 0
+                    ? "Add at least one available product to continue."
+                    : ""
+                }
+                isPlacingOrder={false}
+                isAuthenticated={isAuthenticated}
+                isApplyingCoupon={isApplyingCoupon}
+                onApplyCoupon={applyCoupon}
+                onRemoveCoupon={removeCoupon}
+                ctaLabel="Proceed to checkout"
+              />
+            </aside>
+          ) : null}
         </div>
 
         {/* Recommendations live BELOW the grid so on mobile (single column) the
@@ -201,23 +249,35 @@ function CartPage() {
               seedProductId={activeItems[0]?.productId}
               excludeIds={items.map((item) => item.productId)}
             />
-            <YouMayAlsoLike items={activeItems} excludeIds={items.map((item) => item.productId)} />
+            {/* Not the products the rail above already shows. */}
+            <YouMayAlsoLike
+              items={activeItems}
+              excludeIds={[
+                ...items.map((item) => item.productId),
+                ...(boughtTogether ?? []).map((product) => product.id),
+              ]}
+            />
             <RecentlyViewed excludeIds={items.map((item) => item.productId)} />
           </div>
         ) : null}
       </section>
 
       {/* Keeps the last rail clear of the fixed mobile checkout bar. */}
-      {!isLoading && items.length > 0 ? <div aria-hidden="true" className="h-24 lg:hidden" /> : null}
+      {!isLoading && items.length > 0 ? (
+        <div aria-hidden="true" className="h-24 lg:hidden" />
+      ) : null}
 
       {!isLoading && items.length > 0 ? (
         <MobileCheckoutBar
-          total={pricing.total}
+          total={pricing.total - pricing.shipping}
+          totalLabel="Before shipping"
           itemCount={purchasableCartItems.length}
           canCheckout={purchasableCartItems.length > 0}
           onCheckout={() => navigate("/checkout/address")}
           disabledReason={
-            purchasableCartItems.length === 0 ? "Add at least one available product to continue." : ""
+            purchasableCartItems.length === 0
+              ? "Add at least one available product to continue."
+              : ""
           }
         />
       ) : null}
@@ -237,8 +297,9 @@ function CartPage() {
           </>
         }
       >
-        This will remove {selectedIds.size} selected item{selectedIds.size === 1 ? "" : "s"} from your cart. You can
-        undo individual removals from the toast that appears after.
+        This will remove {selectedIds.size} selected item
+        {selectedIds.size === 1 ? "" : "s"} from your cart. You can undo
+        individual removals from the toast that appears after.
       </Dialog>
     </main>
   );

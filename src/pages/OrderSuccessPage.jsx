@@ -8,6 +8,7 @@ import { useUserAuth } from "../context/UserAuthContext";
 import { useProducts } from "../hooks/useProducts";
 import { getCustomerOrder } from "../api/ordersApi";
 import { formatLeadTime } from "../utils/leadTime";
+import Seo from "../components/Seo";
 
 function OrderSuccessPage() {
   const { orderId: orderIdParam } = useParams();
@@ -70,6 +71,7 @@ function OrderSuccessPage() {
   if (isLoading) {
     return (
       <main className="page-stack">
+        <Seo title="Order placed" path="/order-success" noindex />
         <section className="section-panel">
           <div className="flex items-center justify-center py-24 text-sm text-ink-500">Loading your order...</div>
         </section>
@@ -83,6 +85,7 @@ function OrderSuccessPage() {
 
   return (
     <main className="page-stack">
+      <Seo title="Order placed" path="/order-success" noindex />
       <section className="section-panel">
         <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
           <span className="flex size-16 items-center justify-center rounded-full bg-success-100">

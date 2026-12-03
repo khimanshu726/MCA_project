@@ -50,7 +50,7 @@ function AuthModalProvider({ children }) {
   }, []);
 
   const openAuth = useCallback(
-    ({ view = "login", reason = "" } = {}) => {
+    ({ view = "login", reason = "", preferPhone = false } = {}) => {
       // Already signed in: the requirement is already met. Resolve straight
       // away so callers can `if (await openAuth())` unconditionally.
       if (isAuthenticatedRef.current) {
@@ -64,7 +64,7 @@ function AuthModalProvider({ children }) {
 
       return new Promise((resolve) => {
         resolverRef.current = resolve;
-        setState({ isOpen: true, view, reason });
+        setState({ isOpen: true, view, reason, preferPhone });
       });
     },
     [settle],
@@ -105,6 +105,7 @@ function AuthModalProvider({ children }) {
         isOpen={state.isOpen}
         view={state.view}
         reason={state.reason}
+        preferPhone={state.preferPhone}
         onClose={closeAuth}
         onSwitchView={switchView}
         onAuthenticated={handleAuthenticated}

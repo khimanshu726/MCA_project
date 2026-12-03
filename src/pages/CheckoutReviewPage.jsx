@@ -23,6 +23,7 @@ import PhotoCapsule from "../components/PhotoCapsule";
 import { openRazorpayCheckout } from "../utils/razorpayCheckout";
 import { validateCheckoutFile } from "../utils/orderValidation";
 import { clearPendingDesign, loadPendingDesign, pendingDesignToFile } from "../customizer/pendingDesign";
+import Seo from "../components/Seo";
 
 function ReviewLineItem({ item, photoProduct }) {
   return (
@@ -291,6 +292,7 @@ function CheckoutReviewPage() {
 
   return (
     <main className="page-stack">
+      <Seo title="Checkout" path="/checkout/review" noindex />
       <Toast toast={toast} onDismiss={dismiss} />
 
       <section className="section-panel">

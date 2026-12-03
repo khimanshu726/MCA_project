@@ -45,7 +45,7 @@ function HeroCinematic({ media = defaultHeroMedia }) {
             src={posterSmall}
             srcSet={poster && posterSmall !== poster ? `${posterSmall} 800w, ${poster} 1800w` : undefined}
             sizes="100vw"
-            alt=""
+            alt="A printing press at work"
             decoding="async"
             fetchPriority="high"
           />
@@ -66,12 +66,9 @@ function HeroCinematic({ media = defaultHeroMedia }) {
           <p className="section-copy hero-cinematic-sub">
             Order online or on WhatsApp, see a proof before we print, and pay on delivery or pick up free from our shop.
           </p>
-          <div className="hero-feature-row">
-            <span className="meta-pill">Free design help</span>
-            <span className="meta-pill">Proof before printing</span>
-            <span className="meta-pill">Cash on delivery</span>
-            <span className="meta-pill">Free pickup in Purnia</span>
-          </div>
+          {/* The four facts (design help, proof, COD, pickup) are the cards
+              right under the hero; repeating them here as badges pushed the
+              buttons off a phone's first screen. */}
           <div className="action-row">
             <Link className="primary-button" to="/products">
               Shop all products

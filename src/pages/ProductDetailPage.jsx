@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ShieldCheck, Truck, Store, Clock, MessageCircle, BadgeCheck } from "lucide-react";
 import { whatsappUrl } from "../config/business";
 import Seo, { SITE_URL } from "../components/Seo";
@@ -7,6 +7,7 @@ import AddToCartButton from "../components/AddToCartButton";
 import PhotoCapsule from "../components/PhotoCapsule";
 import CardDetailsForm from "../components/CardDetailsForm";
 import DeliveryEstimate from "../components/DeliveryEstimate";
+import ProductOptions from "../components/ProductOptions";
 import BuyNowButton from "../components/BuyNowButton";
 import ProductGallery from "../components/ProductGallery";
 import ProductRail from "../components/cart/ProductRail";
@@ -56,12 +57,19 @@ const categoryTrail = (category) => {
     : categoryLabel(category);
 };
 
-/** Size and printed sides from the product's print template, if it has one. */
+// Apparel and bags: the customer must pick a garment size or colour, and the
+// template's measurements are the print area, not the product's size.
+const OPTION_TEMPLATES = new Set(["clothing-merchandise", "polo-chest", "cap-front", "tote-print", "apron-bib"]);
+const PRINT_AREA_TEMPLATES = new Set([...OPTION_TEMPLATES, "bottle-wrap", "pen-imprint", "photo-gifts"]);
+
+const templateFor = (product) => (isCustomizableProduct(product) ? getTemplateForProduct(product) : null);
+
+/** Size (or print area) and printed sides from the product's print template, if it has one. */
 const printSpecs = (product) => {
-  if (!isCustomizableProduct(product)) return [];
-  const template = getTemplateForProduct(product);
+  const template = templateFor(product);
   if (!template?.trim) return [];
-  const specs = [`Size ${template.trim.width} × ${template.trim.height} mm`];
+  const what = PRINT_AREA_TEMPLATES.has(template.id) ? "Print area" : "Size";
+  const specs = [`${what} ${template.trim.width} × ${template.trim.height} mm`];
   if (template.sides?.length > 1) specs.push(`Printed ${template.sides.map((side) => side.label).join(" + ")}`);
   return specs;
 };
@@ -125,6 +133,7 @@ function DetailSkeleton() {
 function ProductDetailPage() {
   const { productId } = useParams();
   const { data: product, isLoading, isError } = useProduct(productId);
+  const navigate = useNavigate();
   // A design in a collection suggests its sibling designs; anything else, its
   // category. (The collection is only attached while it's live.)
   const collection = product?.collection ?? null;
@@ -153,6 +162,15 @@ function ProductDetailPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.id]);
+
+  // An old address (a slug from before a rename, or the id) moves to the
+  // product's current readable one, without adding a history entry.
+  useEffect(() => {
+    if (product?.slug && productId !== product.slug) {
+      navigate(productPath(product), { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.slug, productId]);
 
   useEffect(() => {
     if (product?.id) {
@@ -323,6 +341,9 @@ function ProductDetailPage() {
               </div>
             ) : null}
             {PROOF_CATEGORIES.has(product.category) ? <CardDetailsForm product={product} /> : null}
+            {OPTION_TEMPLATES.has(templateFor(product)?.id) ? (
+              <ProductOptions product={product} template={templateFor(product)} />
+            ) : null}
             {showStepper ? (
               <div className="detail-qty-row">
                 <span className="detail-qty-label">Quantity</span>

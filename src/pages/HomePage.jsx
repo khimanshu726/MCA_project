@@ -57,6 +57,13 @@ const buildStoreJsonLd = () => {
 import { categories, occasions, trustHighlights } from "../data";
 
 const trustIcons = [Palette, BadgeCheck, Banknote, Store];
+
+const ORDER_STEPS = [
+  { title: "Choose", detail: "Pick a product, or ask us on WhatsApp." },
+  { title: "Design or upload", detail: "Use a ready-made design, upload your file, or let us design it." },
+  { title: "Approve the proof", detail: "We check your file and send a proof before printing." },
+  { title: "Print & deliver", detail: "Delivered across India, or pick up free in Purnia." },
+];
 const occasionIcons = { wedding: Heart, school: GraduationCap, "shop-opening": Megaphone, festivals: Sparkles, corporate: Briefcase };
 
 function HomePage() {
@@ -114,6 +121,26 @@ function HomePage() {
             </article>
           );
         })}
+      </section>
+
+      {/* How ordering actually works, as steps. */}
+      <section className="section-panel order-steps-panel" aria-labelledby="order-steps-heading">
+        <h2 id="order-steps-heading" className="order-steps-heading">
+          How ordering works
+        </h2>
+        <ol className="order-steps">
+          {ORDER_STEPS.map((step, index) => (
+            <li key={step.title}>
+              <span className="order-step-number" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span className="order-step-text">
+                <strong>{step.title}</strong>
+                <span>{step.detail}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="section-panel occasion-panel" aria-labelledby="occasion-heading">
@@ -233,8 +260,8 @@ function HomePage() {
       {/* Hidden on phones, where the homepage ran to ~13 screens. */}
       <section className="section-panel home-chess-panel">
         <div className="section-heading">
-          <p className="eyebrow">How it works</p>
-          <h2>From your design to your door.</h2>
+          <p className="eyebrow">What we offer</p>
+          <h2>Design studio, bulk orders and finishes.</h2>
         </div>
         <FeatureChessSection />
       </section>

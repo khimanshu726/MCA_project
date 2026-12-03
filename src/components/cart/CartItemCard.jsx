@@ -9,6 +9,14 @@ import { getNextTier } from "../../utils/tierPricing";
 import { getQuantityStep } from "../../utils/productAvailability";
 import { formatLeadTime } from "../../utils/leadTime";
 import { productPath } from "../../utils/productPath";
+import { categoryLabel } from "../../data";
+import { formatProductOptions, useProductOptions } from "../../utils/productOptions";
+
+/** A T-shirt's size and colour, chosen on the product page. */
+function ChosenOptions({ productId }) {
+  const summary = formatProductOptions(useProductOptions(productId));
+  return summary ? <p className="mt-0.5 text-xs text-ink-500">{summary}</p> : null;
+}
 
 function CartItemCard({
   item,
@@ -81,10 +89,11 @@ function CartItemCard({
       <div className="flex flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">{product.category}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">{categoryLabel(product.category)}</p>
             <Link to={productPath(product)} className="font-display text-lg text-ink-900 hover:text-brand-600">
               {product.name}
             </Link>
+            <ChosenOptions productId={product.id} />
           </div>
           <PriceDisplay
             price={unitPrice}

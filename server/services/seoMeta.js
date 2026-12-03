@@ -231,28 +231,40 @@ const escapeHtml = (value) =>
 /**
  * Splice resolved metadata into an index.html template: replace the fallback
  * <title>, then insert description/canonical/robots/OG/Twitter/JSON-LD before
- * </head>. Returns the new HTML string.
+ * </head>, and put the page's heading and description inside #root so the
+ * HTML carries content before any JavaScript runs (React replaces it when it
+ * starts). Every injected head tag is marked data-ssr: the app removes them at
+ * start-up and renders its own (src/main.jsx), so they are never doubled or
+ * left stale after navigating. Returns the new HTML string.
  */
 export function injectMeta(template, meta) {
   const tags = [
-    `<meta name="description" content="${escapeHtml(meta.description)}" />`,
-    `<link rel="canonical" href="${escapeHtml(meta.canonical)}" />`,
-    `<meta name="robots" content="${meta.noindex ? "noindex, follow" : "index, follow"}" />`,
-    `<meta property="og:type" content="${escapeHtml(meta.type)}" />`,
-    `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />`,
-    `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
-    `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
-    `<meta property="og:url" content="${escapeHtml(meta.canonical)}" />`,
-    `<meta property="og:image" content="${escapeHtml(meta.image)}" />`,
-    `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${escapeHtml(meta.title)}" />`,
-    `<meta name="twitter:description" content="${escapeHtml(meta.description)}" />`,
-    `<meta name="twitter:image" content="${escapeHtml(meta.image)}" />`,
+    `<meta name="description" content="${escapeHtml(meta.description)}" data-ssr />`,
+    `<link rel="canonical" href="${escapeHtml(meta.canonical)}" data-ssr />`,
+    `<meta name="robots" content="${meta.noindex ? "noindex, follow" : "index, follow"}" data-ssr />`,
+    `<meta property="og:type" content="${escapeHtml(meta.type)}" data-ssr />`,
+    `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" data-ssr />`,
+    `<meta property="og:title" content="${escapeHtml(meta.title)}" data-ssr />`,
+    `<meta property="og:description" content="${escapeHtml(meta.description)}" data-ssr />`,
+    `<meta property="og:url" content="${escapeHtml(meta.canonical)}" data-ssr />`,
+    `<meta property="og:image" content="${escapeHtml(meta.image)}" data-ssr />`,
+    `<meta name="twitter:card" content="summary_large_image" data-ssr />`,
+    `<meta name="twitter:title" content="${escapeHtml(meta.title)}" data-ssr />`,
+    `<meta name="twitter:description" content="${escapeHtml(meta.description)}" data-ssr />`,
+    `<meta name="twitter:image" content="${escapeHtml(meta.image)}" data-ssr />`,
     ...(meta.jsonLd || []).map(
-      (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`,
+      (data) =>
+        `<script type="application/ld+json" data-ssr>${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`,
     ),
   ].join("\n    ");
 
-  const titled = template.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(meta.title)}</title>`);
-  return titled.replace(/<\/head>/i, `    ${tags}\n  </head>`);
+  // "Classic Visiting Card | Elite Impressions" → "Classic Visiting Card".
+  const heading = String(meta.title || "").split(" | ")[0] || SITE_NAME;
+  const shell =
+    `<main class="ssr-shell"><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(meta.description)}</p>` +
+    `<p><a href="/products">Shop all products</a> · <a href="/contact">Contact us</a></p></main>`;
+
+  const titled = template.replace(/<title>[\s\S]*?<\/title>/i, `<title data-ssr>${escapeHtml(meta.title)}</title>`);
+  const withHead = titled.replace(/<\/head>/i, `    ${tags}\n  </head>`);
+  return withHead.replace(/<div id="root"><\/div>/i, `<div id="root">${shell}</div>`);
 }

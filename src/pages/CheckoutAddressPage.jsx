@@ -7,6 +7,7 @@ import CheckoutProgress from "../components/checkout/CheckoutProgress";
 import { useCheckout } from "../context/CheckoutContext";
 import { useCheckoutSource } from "../hooks/useCheckoutSource";
 import { useUserAuth } from "../context/UserAuthContext";
+import Seo from "../components/Seo";
 
 function CheckoutAddressPage() {
   const navigate = useNavigate();
@@ -36,6 +37,7 @@ function CheckoutAddressPage() {
 
   return (
     <main className="page-stack">
+      <Seo title="Checkout" path="/checkout/address" noindex />
       <section className="section-panel">
         <div className="mb-6">
           <CheckoutProgress currentStep={2} />

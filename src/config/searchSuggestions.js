@@ -7,7 +7,7 @@
 // Shown when the search box is focused but empty (and there are no recents to
 // show, or alongside them). Kept to the storefront's real catalogue language.
 export const POPULAR_SEARCHES = [
-  "Business Cards",
+  "Visiting Cards",
   "Wedding Cards",
   "T-Shirts",
   "Banners",
@@ -19,4 +19,4 @@ export const POPULAR_SEARCHES = [
 
 // Offered in the empty state when a query matches nothing, as a way back to
 // something that will.
-export const EMPTY_STATE_SUGGESTIONS = ["Business Cards", "Flyers", "Packaging", "Banners"];
+export const EMPTY_STATE_SUGGESTIONS = ["Visiting Cards", "Wedding Cards", "Packaging", "Banners"];

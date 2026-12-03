@@ -7,6 +7,7 @@ import EmptyState from "../components/ui/EmptyState";
 import Toast from "../components/ui/Toast";
 import { useDesigns } from "../hooks/useDesigns";
 import { useToast } from "../hooks/useToast";
+import Seo from "../components/Seo";
 
 const formatDate = (value) =>
   value ? new Date(value).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "";
@@ -61,6 +62,7 @@ function MyDesignsPage() {
 
   return (
     <main className="page-stack">
+      <Seo title="My designs" path="/account/designs" noindex />
       <Toast toast={toast} onDismiss={dismiss} />
 
       <section className="section-panel">

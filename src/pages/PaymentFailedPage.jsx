@@ -10,6 +10,7 @@ import { useToast } from "../hooks/useToast";
 import { cancelPendingPaymentRequest } from "../api/ordersApi";
 import { openRazorpayCheckout } from "../utils/razorpayCheckout";
 import { BUSINESS } from "../config/business";
+import Seo from "../components/Seo";
 
 const SUPPORT_EMAIL = BUSINESS.email;
 
@@ -75,6 +76,7 @@ function PaymentFailedPage() {
 
   return (
     <main className="page-stack">
+      <Seo title="Payment failed" path="/payment-failed" noindex />
       <Toast toast={toast} onDismiss={dismiss} />
 
       <section className="section-panel">

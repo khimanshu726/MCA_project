@@ -64,13 +64,13 @@ export const heroMedia = {
   dividerSrc: "",
 };
 
-// The homepage category grid: six tiles, 3 × 2, the highest-value
+// The homepage category grid: six tiles, 3 × 2, named as in the menu, the highest-value
 // categories first (wedding cards, then schools). Banners has one product,
 // so it's reached from the menu and the occasion row instead of a tile.
 export const categories = [
   {
     id: "invitations",
-    title: "Wedding Cards",
+    title: "Invitations",
     titleHi: "शादी कार्ड",
     description: "Wedding and event invitations in every style, printed with your names and wording.",
     image: optimizeImage(stockImages.invitations, 900, 700),
@@ -78,7 +78,7 @@ export const categories = [
   },
   {
     id: "institutions",
-    title: "Schools & Colleges",
+    title: "Institutions",
     titleHi: "स्कूल और कॉलेज",
     description: "ID cards, registers, diaries, certificates and exam supplies.",
     image: "/images/catalog/student-id-cards.jpg",
@@ -94,7 +94,7 @@ export const categories = [
   },
   {
     id: "packaging",
-    title: "Labels & Packaging",
+    title: "Packaging",
     titleHi: "लेबल और पैकेजिंग",
     description: "Boxes, sleeves, labels, tags and carry bags.",
     image: optimizeImage(stockImages.packaging, 900, 700),
@@ -102,7 +102,7 @@ export const categories = [
   },
   {
     id: "merch",
-    title: "T-Shirts & Merchandise",
+    title: "Merchandise",
     titleHi: "टी-शर्ट और गिफ्ट",
     description: "T-shirts, caps, bottles and branded gifts.",
     image: optimizeImage(stockImages.tshirt, 900, 700),
@@ -118,14 +118,40 @@ export const categories = [
   },
 ];
 
-// "Shop by occasion" on the homepage: where each occasion's print lives.
+// "Shop by occasion" on the homepage. An occasion with `categories` opens its
+// own listing (/products?occasion=…) of everything an occasion needs, across
+// categories, instead of one loosely related category.
 export const occasions = [
   { id: "wedding", title: "Wedding", titleHi: "शादी", to: "/products?category=Invitations" },
   { id: "school", title: "School & College", titleHi: "स्कूल", to: "/institutions" },
-  { id: "shop-opening", title: "New Shop Opening", titleHi: "दुकान उद्घाटन", to: "/products?category=Banners" },
-  { id: "festivals", title: "Diwali & Festivals", titleHi: "दिवाली और त्योहार", to: "/products?category=Photo%20Gifts" },
-  { id: "corporate", title: "Corporate", titleHi: "कॉर्पोरेट", to: "/products?category=Clothing%20%26%20Merchandise" },
+  {
+    id: "shop-opening",
+    title: "New Shop Opening",
+    titleHi: "दुकान उद्घाटन",
+    to: "/products?occasion=shop-opening",
+    categories: ["Banners", "Visiting Cards", "Labels & Packaging"],
+    description: "Banners, visiting cards, carry bags, stickers and packaging for opening day.",
+  },
+  {
+    id: "festivals",
+    title: "Diwali & Festivals",
+    titleHi: "दिवाली और त्योहार",
+    to: "/products?occasion=festivals",
+    categories: ["Photo Gifts", "Labels & Packaging", "Clothing & Merchandise"],
+    description: "Photo gifts, gift boxes, stickers and branded gifts for the festive season.",
+  },
+  {
+    id: "corporate",
+    title: "Corporate",
+    titleHi: "कॉर्पोरेट",
+    to: "/products?occasion=corporate",
+    categories: ["Visiting Cards", "Clothing & Merchandise", "Labels & Packaging"],
+    description: "Visiting cards, staff T-shirts, caps, bottles, pens and branded packaging.",
+  },
 ];
+
+/** The occasion an `?occasion=` link names, if it has its own listing. */
+export const occasionListing = (id) => occasions.find((entry) => entry.id === id && entry.categories) || null;
 
 // The one list of shop categories, with the names customers see. `category`
 // is the value products are saved with (admin-app/src/lib/catalogCategories.js);
@@ -133,7 +159,9 @@ export const occasions = [
 // category never shows up under two names.
 export const categoryMenu = [
   {
-    label: "Business Cards",
+    // One name per category everywhere (menu, filters, cart, product pages).
+    // "Visiting Cards" is what customers in India call them.
+    label: "Visiting Cards",
     category: "Visiting Cards",
     description: "Premium business cards with matte, foil, and soft-touch finishes.",
   },
@@ -190,7 +218,7 @@ export const subCategories = [
 
 const allCategoryEntries = () => [...categoryMenu, ...subCategories];
 
-/** The customer-facing name of a saved product category ("Visiting Cards" → "Business Cards"). */
+/** The customer-facing name of a saved product category ("Labels & Packaging" → "Packaging"). */
 export const categoryLabel = (category) =>
   allCategoryEntries().find((item) => item.category === category)?.label || category;
 
