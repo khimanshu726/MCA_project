@@ -1,6 +1,8 @@
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import { CSP_DIRECTIVES, permissionsPolicy } from "./config/securityHeaders.js";
+import { notFoundForMissingFiles, securityTxt } from "./middleware/staticGuards.js";
 import rateLimit from "express-rate-limit";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -43,18 +45,26 @@ const app = express();
 // the real client address (X-Forwarded-For) rather than the proxy's.
 app.set("trust proxy", 1);
 
-// Security headers. CSP is deliberately NOT set here yet: a mis-scoped policy
-// would break Razorpay/Firebase checkout on the live site, so it's rolled out
-// separately (Report-Only → enforce). COOP allows popups so Firebase/OAuth popup
-// flows keep working; COEP stays off (it breaks third-party embeds like Razorpay).
+// Security headers. The Content-Security-Policy (server/config/securityHeaders.js)
+// lists the services the site really uses (Razorpay, Firebase sign-in, Google
+// Fonts/Maps). If a live problem ever traces back to it, set
+// CSP_REPORT_ONLY=true on the server: the browser then only reports what it
+// would have blocked, with no code change. COOP allows popups so Firebase/OAuth
+// popup flows keep working; COEP stays off (it breaks third-party embeds like
+// Razorpay).
 app.use(
   helmet({
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: CSP_DIRECTIVES,
+      reportOnly: process.env.CSP_REPORT_ONLY === "true",
+    },
     crossOriginEmbedderPolicy: false,
     crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
   }),
 );
+app.use(permissionsPolicy);
 
 // A lenient catch-all API limiter — stops abusive bursts/scraping without
 // throttling real browsing. Auth/OTP keep their own tighter limiters. Skipped in
@@ -221,6 +231,11 @@ if (process.env.NODE_ENV === "production") {
   // through to the bot-prerender (bots) / catch-all (users) below. Without this,
   // express.static answered "/" itself and the homepage never got prerendered.
   app.use(express.static(distPath, { index: false }));
+
+  // Where to report a security problem (static serving skips dot-folders).
+  app.get("/.well-known/security.txt", securityTxt);
+  // A missing file (/.env, *.js.map) is a 404, not the app page with 200.
+  app.use(notFoundForMissingFiles);
 
   // Classify the page URL once: a real storefront page (200) or not (404). Both
   // HTML responders below use the result, so unknown URLs and deleted products

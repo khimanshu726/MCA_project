@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    // No source maps in the production build: the site's source stays private.
+    build: { sourcemap: false },
     server: {
       host: "0.0.0.0",
       port: 3000,

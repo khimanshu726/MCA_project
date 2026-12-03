@@ -1,4 +1,4 @@
-import { getProductById, listProducts } from "../services/productStore.js";
+import { getProductById, listProducts, toPublicProduct } from "../services/productStore.js";
 import { Collection } from "../models/Collection.js";
 import { getFrequentlyBoughtTogether } from "../services/recommendationService.js";
 
@@ -32,7 +32,7 @@ export const getProducts = async (req, res, next) => {
       categories: categoryList,
     });
 
-    return res.json(result);
+    return res.json({ ...result, items: result.items.map(toPublicProduct) });
   } catch (error) {
     return next(error);
   }
@@ -58,7 +58,7 @@ export const getProductDetail = async (req, res, next) => {
       }
     }
 
-    return res.json({ product });
+    return res.json({ product: toPublicProduct(product) });
   } catch (error) {
     return next(error);
   }
@@ -68,7 +68,7 @@ export const getFrequentlyBoughtTogetherHandler = async (req, res, next) => {
   try {
     const limit = Math.min(Math.max(Number(req.query.limit) || 4, 1), 10);
     const items = await getFrequentlyBoughtTogether(req.params.id, limit);
-    return res.json({ items });
+    return res.json({ items: items.map(toPublicProduct) });
   } catch (error) {
     return next(error);
   }
