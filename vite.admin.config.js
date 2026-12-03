@@ -25,5 +25,6 @@ export default defineConfig({
   build: {
     outDir: path.resolve(rootDir, "dist-admin"),
     emptyOutDir: true,
+    sourcemap: false,
   },
 });

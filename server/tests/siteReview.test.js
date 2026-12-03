@@ -134,3 +134,17 @@ describe("a product's address follows its name", () => {
     expect(saved.previousSlugs).toEqual([]);
   });
 });
+
+describe("public product API", () => {
+  it("leaves out internal fields (sourcing, database ids, tax codes)", async () => {
+    await seedProduct({ sku: "SKU-1", asin: "B0TEST", source: "admin", hsnCode: "4911" });
+    const list = await request(app).get("/api/products").expect(200);
+    const detail = await request(app).get("/api/products/9f7308f9-uuid").expect(200);
+    for (const product of [list.body.items[0], detail.body.product]) {
+      for (const field of ["_id", "__v", "sku", "asin", "source", "hsnCode", "previousSlugs"]) {
+        expect(product).not.toHaveProperty(field);
+      }
+      expect(product).toMatchObject({ id: "9f7308f9-uuid", price: 100, mrp: 100 });
+    }
+  });
+});

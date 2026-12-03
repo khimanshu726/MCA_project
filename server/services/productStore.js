@@ -52,6 +52,19 @@ export const serializeProduct = (product) => {
   };
 };
 
+// Fields only the shop itself needs: database ids, where an item was sourced
+// (asin/source/sku), tax codes and old addresses. The public catalogue API
+// (productController) leaves them out; the admin API keeps them.
+const INTERNAL_PRODUCT_FIELDS = ["_id", "__v", "sku", "asin", "source", "hsnCode", "previousSlugs"];
+
+/** A product as the public shop API returns it. */
+export const toPublicProduct = (product) => {
+  if (!product) return product;
+  const publicProduct = { ...product };
+  for (const field of INTERNAL_PRODUCT_FIELDS) delete publicProduct[field];
+  return publicProduct;
+};
+
 // Shop listings show products the admin marked Featured first, newest first
 // within each group. Only named orders are accepted: the sort used to be passed
 // straight from the query string to Mongo.
