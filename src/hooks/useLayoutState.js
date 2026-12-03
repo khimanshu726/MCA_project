@@ -5,6 +5,25 @@ import { useLocation, useNavigate } from "react-router-dom";
  * Tracks whether the window has been scrolled past the top edge.
  * Used to add an elevated shadow to the sticky site header.
  */
+/**
+ * True once the page is scrolled well down, false again near the top. Two
+ * thresholds (fold past 140px, unfold under 60px) so folding the header's nav
+ * row, which itself shortens the page, can't make it flicker on and off.
+ */
+export function useCompactHeader(foldAt = 140, unfoldAt = 60) {
+  const [isCompact, setIsCompact] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () =>
+      setIsCompact((current) => (current ? window.scrollY > unfoldAt : window.scrollY > foldAt));
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [foldAt, unfoldAt]);
+
+  return isCompact;
+}
+
 export function useScrolled(threshold = 8) {
   const [isScrolled, setIsScrolled] = useState(false);
 

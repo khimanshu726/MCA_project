@@ -100,7 +100,11 @@ function OrderSummaryCard({
   onApplyCoupon,
   onRemoveCoupon,
   ctaLabel = "Place order",
+  // In the cart, delivery vs free pickup isn't chosen yet, so shipping is
+  // "decided at checkout" and the total is shown before shipping.
+  shippingAtCheckout = false,
 }) {
+  const shownTotal = shippingAtCheckout ? pricing.total - pricing.shipping : pricing.total;
   return (
     <div className="rounded-2xl border border-ink-100 bg-white p-5 shadow-sm lg:sticky lg:top-24">
       <h2 className="font-display text-lg text-ink-900">Order summary</h2>
@@ -124,11 +128,15 @@ function OrderSummaryCard({
           <SummaryRow label="Platform fee" value={currencyFormatter.format(pricing.platformFee)} tone="muted" />
         ) : null}
         <SummaryRow label="Tax" value={currencyFormatter.format(pricing.tax)} tone="muted" />
-        <SummaryRow
-          label="Shipping"
-          value={pricing.shipping === 0 ? "Free" : currencyFormatter.format(pricing.shipping)}
-          tone={pricing.shipping === 0 ? "success" : "muted"}
-        />
+        {shippingAtCheckout ? (
+          <SummaryRow label="Shipping" value="At checkout (free pickup available)" tone="muted" />
+        ) : (
+          <SummaryRow
+            label="Shipping"
+            value={pricing.shipping === 0 ? "Free" : currencyFormatter.format(pricing.shipping)}
+            tone={pricing.shipping === 0 ? "success" : "muted"}
+          />
+        )}
       </div>
 
       <div className="mt-4">
@@ -142,8 +150,8 @@ function OrderSummaryCard({
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-ink-100 pt-4">
-        <span className="font-display text-lg text-ink-900">Total</span>
-        <span className="font-display text-2xl text-ink-900">{currencyFormatter.format(pricing.total)}</span>
+        <span className="font-display text-lg text-ink-900">{shippingAtCheckout ? "Total before shipping" : "Total"}</span>
+        <span className="font-display text-2xl text-ink-900">{currencyFormatter.format(shownTotal)}</span>
       </div>
       {pricing.savings > 0 ? (
         <p className="mt-1 text-right text-xs font-semibold text-success-600">

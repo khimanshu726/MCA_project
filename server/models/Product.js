@@ -39,6 +39,9 @@ const productSchema = new mongoose.Schema(
     code: { type: String, unique: true, sparse: true, trim: true },
     name: { type: String, required: true, trim: true },
     slug: { type: String, unique: true, sparse: true, index: true },
+    // Slugs this product had before its name (and so its address) changed;
+    // old links still find it and the page moves to the current address.
+    previousSlugs: { type: [String], default: [], index: true },
     description: { type: String, required: true, trim: true },
     category: { type: String, required: true, trim: true },
     images: {

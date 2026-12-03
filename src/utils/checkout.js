@@ -1,5 +1,6 @@
 import { getPersonalPhoto } from "./personalPhotos";
 import { formatCardDetails, getCardDetails } from "./cardDetails";
+import { formatProductOptions, getProductOptions } from "./productOptions";
 
 /**
  * Builds a FormData payload for the order-create endpoints from the current
@@ -45,7 +46,11 @@ export function buildOrderFormData({
         quantity: item.quantity,
         unitPrice: item.price,
         // Options chosen in the studio, plus the wording for a wedding card.
-        customizationText: [item.customizationText, formatCardDetails(getCardDetails(item.id))]
+        customizationText: [
+          item.customizationText,
+          formatProductOptions(getProductOptions(item.id)),
+          formatCardDetails(getCardDetails(item.id)),
+        ]
           .filter(Boolean)
           .join(" · "),
         // The customer's uploaded photo for a personalised product.

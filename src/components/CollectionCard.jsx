@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import ResponsiveImage from "./ResponsiveImage";
+import { categoryLabel } from "../data";
 
 const currencyFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -30,7 +31,7 @@ function CollectionCard({ collection, className = "" }) {
       </div>
       <div className="card-content">
         <div className="card-topline">
-          <p className="eyebrow">{collection.category}</p>
+          <p className="eyebrow">{categoryLabel(collection.category)}</p>
           <span className="product-badge">Collection</span>
         </div>
         <h3>{collection.name}</h3>

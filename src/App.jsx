@@ -83,8 +83,10 @@ function App() {
               sign-in (see useCartMerge), so nothing in the basket is lost. */}
           <Route
             path="/checkout"
+            // Checkout asks only for a mobile number and a texted code (no
+            // password); the account is made from that number.
             element={
-              <ProtectedRoute reason="Sign in to check out">
+              <ProtectedRoute reason="Enter your mobile number to check out. No password needed." preferPhone>
                 <CheckoutLayout />
               </ProtectedRoute>
             }

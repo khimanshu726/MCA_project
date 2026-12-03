@@ -12,6 +12,8 @@ import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
 import Toast from "../components/ui/Toast";
 import { productPath } from "../utils/productPath";
+import { categoryLabel } from "../data";
+import Seo from "../components/Seo";
 
 function WishlistItemCard({ item, onMoveToCart, onRemove }) {
   const { product, isMissing, isOutOfStock } = item;
@@ -36,7 +38,7 @@ function WishlistItemCard({ item, onMoveToCart, onRemove }) {
       <div className="flex flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">{product.category}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">{categoryLabel(product.category)}</p>
             <Link to={productPath(product)} className="font-display text-lg text-ink-900 hover:text-brand-600">
               {product.name}
             </Link>
@@ -83,6 +85,7 @@ function WishlistPage() {
 
   return (
     <main className="page-stack">
+      <Seo title="Wishlist" path="/wishlist" noindex />
       <Toast toast={toast} onDismiss={dismiss} />
 
       <section className="section-panel">

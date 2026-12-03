@@ -101,7 +101,7 @@ describe("one category list", () => {
 
   it("titles a category page with its customer-facing name, compactly, without a breadcrumb or category chips", () => {
     renderAt("/products?category=Visiting%20Cards");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Business Cards");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Visiting Cards");
     expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).not.toBeInTheDocument();
     // Just a slim sort row: no toolbar card, and no second search box (the
     // header's search does that).
@@ -144,7 +144,7 @@ describe("categoryOptionsFromItems", () => {
         { category: "Photo Frames" },
       ]),
     ).toEqual([
-      { value: "Visiting Cards", label: "Business Cards" },
+      { value: "Visiting Cards", label: "Visiting Cards" },
       // Wedding Cards sit under Invitations.
       { value: "Invitations", label: "Invitations" },
       { value: "Institutional Supplies", label: "Institutions" },

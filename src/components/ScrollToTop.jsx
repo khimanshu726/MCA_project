@@ -23,7 +23,7 @@ import { useLocation, useNavigationType } from "react-router-dom";
  * below for why smooth was tried, measured, and rejected here.
  */
 function ScrollToTop() {
-  const { pathname, search, hash } = useLocation();
+  const { pathname, search, hash, key } = useLocation();
   const navigationType = useNavigationType();
   const isFirstRenderRef = useRef(true);
 
@@ -36,13 +36,38 @@ function ScrollToTop() {
     }
   }, []);
 
+  // A link to a section (/contact#bulk) lands on that section. The section
+  // may not exist yet when the route changes (the page is still loading or
+  // fetching), so look for it for up to two seconds. scroll-padding-top in
+  // styles.css keeps it clear of the sticky header. Works on a fresh page
+  // load too, where the browser's own jump happens before React renders.
+  // A fresh page load also reports "POP"; its location has the key "default".
+  // A link straight to /contact#bulk should land on the section too.
+  const isInitialLoad = key === "default";
+  useEffect(() => {
+    if (!hash || (navigationType === "POP" && !isInitialLoad)) return undefined;
+    const id = decodeURIComponent(hash.slice(1));
+    let frame = 0;
+    const started = performance.now();
+    const seek = () => {
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ block: "start", behavior: "instant" });
+      } else if (performance.now() - started < 2000) {
+        frame = requestAnimationFrame(seek);
+      }
+    };
+    frame = requestAnimationFrame(seek);
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, hash, navigationType, isInitialLoad]);
+
   useEffect(() => {
     if (isFirstRenderRef.current) {
       isFirstRenderRef.current = false;
       return;
     }
 
-    if (navigationType === "POP") {
+    if (navigationType === "POP" || hash) {
       return;
     }
 
@@ -64,12 +89,6 @@ function ScrollToTop() {
     // "instant", not "auto": "auto" defers to the CSS `scroll-behavior` (i.e.
     // smooth), which is the ~4s animated jump measured and rejected above;
     // only "instant" forces the immediate jump this fix depends on.
-    // A link to a section (/contact#bulk) lands on that section instead.
-    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
-    if (target) {
-      target.scrollIntoView({ block: "start", behavior: "instant" });
-      return;
-    }
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     // `search` is included so filtering the catalog (?category=…) also returns
     // the customer to the top of the results rather than leaving them halfway

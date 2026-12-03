@@ -47,9 +47,11 @@ function StartHereCard({
   ].filter(Boolean);
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center p-4">
+    // A bar along the bottom of the canvas area, above the zoom controls, not a
+    // box over the middle: the card and its print guides stay in view.
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-20">
       <div
-        className="pointer-events-auto relative w-full max-w-md rounded-2xl bg-white p-5 shadow-overlay motion-safe:animate-[studio-fade-in_200ms_ease-out]"
+        className="pointer-events-auto relative w-full max-w-md rounded-2xl bg-white p-4 shadow-overlay motion-safe:animate-[studio-fade-in_200ms_ease-out] lg:max-w-3xl"
         role="dialog"
         aria-label="Start your design"
       >
@@ -64,18 +66,18 @@ function StartHereCard({
         <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
           Start here
         </p>
-        <h2 className="mt-1 pr-8 font-display text-xl text-ink-900">
+        <h2 className="mt-0.5 pr-8 font-display text-lg text-ink-900">
           {/* "Invitation (5 × 7 in)" → "Design your invitation" */}
           Design your{" "}
           {template.label.replace(/\s*\(.*\)\s*$/, "").toLowerCase()}
         </h2>
-        <div className="mt-4 flex flex-col gap-2">
+        <div className="mt-3 grid grid-cols-3 gap-2">
           {choices.map(({ id, title, hint, Icon, onClick, primary }) => (
             <button
               key={id}
               type="button"
               onClick={onClick}
-              className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors ${
+              className={`flex flex-col items-start gap-2 rounded-xl p-3 text-left transition-colors lg:flex-row lg:items-center ${
                 primary
                   ? "bg-brand-500 text-white hover:bg-brand-600"
                   : "bg-ink-50 text-ink-900 hover:bg-ink-100"
@@ -87,9 +89,9 @@ function StartHereCard({
                 <Icon size={18} aria-hidden="true" />
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="text-sm font-semibold">{title}</span>
+                <span className="text-sm font-semibold leading-snug">{title}</span>
                 <span
-                  className={`text-xs ${primary ? "text-white/85" : "text-ink-500"}`}
+                  className={`hidden text-xs lg:block ${primary ? "text-white/85" : "text-ink-500"}`}
                 >
                   {hint}
                 </span>
@@ -97,7 +99,7 @@ function StartHereCard({
             </button>
           ))}
         </div>
-        <p className="mt-4 text-xs leading-relaxed text-ink-500">
+        <p className="mt-3 text-xs leading-relaxed text-ink-500">
           Keep your text inside the dashed line so nothing gets trimmed. Not
           sure where to begin?{" "}
           <a

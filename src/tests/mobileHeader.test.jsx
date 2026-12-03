@@ -96,6 +96,6 @@ describe("AppHeader on phones", () => {
     const { container } = renderHeader({ mobileOpen: true });
     const menu = container.querySelector(".header-nav-row.is-open");
     const labels = [...menu.querySelectorAll("a")].map((link) => link.textContent);
-    expect(labels).toEqual(expect.arrayContaining(["Home", "Products", "Customize", "Business Cards"]));
+    expect(labels).toEqual(expect.arrayContaining(["Home", "Products", "Customize", "Visiting Cards", "Track your order", "Contact us"]));
   });
 });

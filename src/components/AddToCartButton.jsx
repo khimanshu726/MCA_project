@@ -3,6 +3,7 @@ import Button from "./ui/Button";
 import PhotoUploadDialog from "./PhotoUploadDialog";
 import { useCart } from "../hooks/useCart";
 import { getPersonalPhoto } from "../utils/personalPhotos";
+import { announceCartAdd } from "./CartAddedNotice";
 import { getMinimumOrderQty, isProductOutOfStock } from "../utils/productAvailability";
 
 /**
@@ -57,6 +58,7 @@ function AddToCartButton({
       // claimed "Added".
       await addToCart(product, quantity ?? getMinimumOrderQty(product));
       setIsAdded(true);
+      announceCartAdd(product);
       feedbackTimerRef.current = window.setTimeout(() => setIsAdded(false), 1600);
     } catch {
       setError("Couldn't add. Try again.");

@@ -14,6 +14,7 @@ import { useCart } from "../hooks/useCart";
 import { useProducts } from "../hooks/useProducts";
 import { useToast } from "../hooks/useToast";
 import { BUSINESS } from "../config/business";
+import Seo from "../components/Seo";
 
 const SUPPORT_EMAIL = BUSINESS.email;
 const CANCELLABLE_STATUSES = ["Placed", "Confirmed"];
@@ -47,6 +48,7 @@ function OrderDetailPage() {
   if (isLoading) {
     return (
       <main className="page-stack">
+        <Seo title="Order details" path="/account/orders" noindex />
         <section className="section-panel">
           <div className="flex items-center justify-center py-24 text-sm text-ink-500">Loading order...</div>
         </section>
@@ -57,6 +59,7 @@ function OrderDetailPage() {
   if (!order) {
     return (
       <main className="page-stack">
+        <Seo title="Order details" path="/account/orders" noindex />
         <section className="section-panel">
           <div className="rounded-2xl border border-dashed border-ink-200 bg-ink-50 p-8 text-center">
             <p className="text-sm text-ink-500">We couldn&rsquo;t find that order.</p>
@@ -111,6 +114,7 @@ function OrderDetailPage() {
 
   return (
     <main className="page-stack">
+      <Seo title="Order details" path="/account/orders" noindex />
       <Toast toast={toast} onDismiss={dismiss} />
 
       <section className="section-panel">

@@ -36,7 +36,7 @@ const COPY = {
  * behind it cannot scroll, and focus returns to wherever it was when the modal
  * opened.
  */
-function AuthModal({ isOpen, view, reason, onClose, onSwitchView, onAuthenticated }) {
+function AuthModal({ isOpen, view, reason, preferPhone = false, onClose, onSwitchView, onAuthenticated }) {
   const panelRef = useRef(null);
   // Where focus was when we opened, so it can be handed back on close — a
   // keyboard user who triggered this from the "Wishlist" button lands back on
@@ -170,7 +170,11 @@ function AuthModal({ isOpen, view, reason, onClose, onSwitchView, onAuthenticate
 
         <div className="auth-modal-body">
           {view === "login" ? (
-            <CustomerLoginCard onAuthenticated={onAuthenticated} onSwitchToRegister={() => onSwitchView("register")} />
+            <CustomerLoginCard
+              onAuthenticated={onAuthenticated}
+              onSwitchToRegister={() => onSwitchView("register")}
+              preferPhone={preferPhone}
+            />
           ) : (
             <CustomerRegisterCard onAuthenticated={onAuthenticated} />
           )}

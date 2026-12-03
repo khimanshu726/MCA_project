@@ -112,3 +112,25 @@ describe("orders", () => {
     expect(order.lineItems[0].customizationText).toBe(details);
   });
 });
+
+describe("a product's address follows its name", () => {
+  it("gives a copied product its own slug when saved, and keeps the old one working", async () => {
+    const { updateProductRecord, getProductById } = await import("../services/productStore.js");
+    await seedProduct({ id: "wall-art", name: "Ram Lala A3 Framed Artwork (copy)", slug: "ram-lala-a3-framed-artwork-copy" });
+    await updateProductRecord("wall-art", { name: "Personalized Photo Wall Art A3" });
+
+    const saved = await Product.findOne({ id: "wall-art" });
+    expect(saved.slug).toBe("personalized-photo-wall-art-a3");
+    expect(saved.previousSlugs).toContain("ram-lala-a3-framed-artwork-copy");
+    expect((await getProductById("ram-lala-a3-framed-artwork-copy")).id).toBe("wall-art");
+  });
+
+  it("leaves a slug alone when it already matches the name", async () => {
+    const { updateProductRecord } = await import("../services/productStore.js");
+    await seedProduct({ id: "card", name: "Classic Visiting Card", slug: "classic-visiting-card-2" });
+    await updateProductRecord("card", { price: 90, mrp: 100 });
+    const saved = await Product.findOne({ id: "card" });
+    expect(saved.slug).toBe("classic-visiting-card-2");
+    expect(saved.previousSlugs).toEqual([]);
+  });
+});

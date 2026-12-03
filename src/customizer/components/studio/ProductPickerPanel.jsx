@@ -6,6 +6,7 @@ import Skeleton from "../../../components/ui/Skeleton.jsx";
 import StudioHeading from "./StudioHeading.jsx";
 import { currencyFormatter } from "../../../components/ui/PriceDisplay.jsx";
 import { filterProducts } from "../../productSearch.js";
+import { categoryLabel } from "../../../data";
 
 /**
  * Product picker as an inspector VIEW, not a floating dropdown.
@@ -121,7 +122,7 @@ function ProductPickerPanel({ products, value, isLoading, onSelect, onBack }) {
                           <Check size={13} className="shrink-0 text-brand-500" aria-hidden="true" />
                         ) : null}
                       </span>
-                      <span className="truncate text-xs text-ink-400">{product.category}</span>
+                      <span className="truncate text-xs text-ink-400">{categoryLabel(product.category)}</span>
                       <span className="flex flex-wrap items-center gap-1.5">
                         {/* A per-piece price alone reads as a mistake
                             ("from ₹2"), so the minimum order goes with it. */}

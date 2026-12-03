@@ -172,7 +172,12 @@ export const listProducts = async ({
 
 // By id, or by the readable slug used in product page addresses.
 export const getProductById = async (id) => {
-  const product = (await Product.findOne({ id })) || (await Product.findOne({ slug: String(id) }));
+  // Also by a slug it had before a rename, so links already shared still work.
+  const key = String(id);
+  const product =
+    (await Product.findOne({ id: key })) ||
+    (await Product.findOne({ slug: key })) ||
+    (await Product.findOne({ previousSlugs: key }));
   return product ? serializeProduct(product) : null;
 };
 
@@ -193,10 +198,11 @@ const slugifyName = (value) =>
 
 // Slugs are unique, and duplicating a product twice gives two "X (copy)"s.
 // Suffix -2, -3… instead of failing on the unique index.
-const uniqueSlugFor = async (name) => {
+const uniqueSlugFor = async (name, exceptId = null) => {
   const base = slugifyName(name) || "product";
   let candidate = base;
-  for (let n = 2; await Product.exists({ slug: candidate }); n += 1) {
+  const taken = (slug) => Product.exists(exceptId ? { slug, id: { $ne: exceptId } } : { slug });
+  for (let n = 2; await taken(candidate); n += 1) {
     candidate = `${base}-${n}`;
   }
   return candidate;
@@ -251,6 +257,21 @@ export const updateProductRecord = async (id, updates) => {
     if (updates[key] !== undefined) {
       product[key] = updates[key];
     }
+  }
+
+  // The address follows the name. A duplicated product kept its original's
+  // slug ("ram-lala-a3-framed-artwork-copy" on a wall-art product), so saving
+  // a product whose slug no longer matches its name gives it a new one; the
+  // old slug is kept so links already shared still work.
+  const base = slugifyName(product.name);
+  const slug = product.slug || "";
+  const matchesName = slug === base || (slug.startsWith(`${base}-`) && /^\d+$/.test(slug.slice(base.length + 1)));
+  if (base && !matchesName) {
+    const nextSlug = await uniqueSlugFor(product.name, product.id);
+    if (slug && slug !== nextSlug) {
+      product.previousSlugs = [...new Set([...(product.previousSlugs || []), slug])].slice(-10);
+    }
+    product.slug = nextSlug;
   }
 
   await product.save();

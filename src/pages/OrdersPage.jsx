@@ -10,6 +10,7 @@ import { currencyFormatter } from "../components/ui/PriceDisplay";
 import { useOrders } from "../hooks/useOrders";
 import { useProducts } from "../hooks/useProducts";
 import { useCart } from "../hooks/useCart";
+import Seo from "../components/Seo";
 
 const MAX_THUMBNAILS = 3;
 
@@ -210,6 +211,7 @@ function OrdersPage() {
 
   return (
     <main className="page-stack">
+      <Seo title="My orders" path="/account/orders" noindex />
       <section className="section-panel">
         <div className="section-heading">
           <p className="eyebrow">My Orders</p>

@@ -36,6 +36,11 @@ const queryClient = new QueryClient({
   },
 });
 
+// The server put this page's title and meta tags in the HTML (data-ssr) for
+// link previews and crawlers; the app renders its own from here on, so the
+// server's are removed rather than left doubled or stale after navigating.
+document.querySelectorAll("[data-ssr]").forEach((node) => node.remove());
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>

@@ -252,7 +252,6 @@ function CustomerLoginCard({ destination = "/", onAuthenticated = null, onSwitch
           isBusy={!isFirebaseConfigured || isLoading || isEmailSubmitting || isProviderBusy}
           onGoogle={() => handleProviderSignIn("google")}
           onFacebook={() => handleProviderSignIn("facebook")}
-          iconOnly
         />
 
         <div className="auth-divider">
@@ -275,7 +274,12 @@ function CustomerLoginCard({ destination = "/", onAuthenticated = null, onSwitch
                 setEmail(event.target.value);
                 clearErrors();
               }}
-              onBlur={() => setTouchedFields((currentValue) => ({ ...currentValue, email: true }))}
+              // An empty field isn't an error until the form is submitted: focus
+              // leaving it (the modal opening, a click elsewhere) used to show
+              // "Email address is required" before anything was typed.
+              onBlur={(event) =>
+                event.target.value.trim() && setTouchedFields((currentValue) => ({ ...currentValue, email: true }))
+              }
               disabled={isEmailSubmitting}
               autoFocus={!preferPhone}
             />
@@ -289,7 +293,9 @@ function CustomerLoginCard({ destination = "/", onAuthenticated = null, onSwitch
               setPassword(event.target.value);
               clearErrors();
             }}
-            onBlur={() => setTouchedFields((currentValue) => ({ ...currentValue, password: true }))}
+            onBlur={(event) =>
+              event.target.value && setTouchedFields((currentValue) => ({ ...currentValue, password: true }))
+            }
             error={touchedFields.password ? validationErrors.password : ""}
             autoComplete="current-password"
             placeholder="Enter your password"
