@@ -6,6 +6,7 @@ export const navigationLinks = [
   { to: "/products", label: "Products" },
   { to: "/customize", label: "Customize" },
 ];
+import { BUSINESS } from "./config/business";
 
 
 export const utilityLinks = [
@@ -397,7 +398,7 @@ export const trustHighlights = [
   { title: "Free design help", detail: "No file? WhatsApp us your text and photo and we design it." },
   { title: "Proof before printing", detail: "Wedding cards get a free WhatsApp proof; every file is checked." },
   { title: "Cash on delivery", detail: "Or pay by UPI, card or netbanking." },
-  { title: "Free pickup in Purnia", detail: "Collect from our shop at Manjhili Chowk." },
+  { title: "Free pickup in Purnia", detail: `Collect from our shop in ${BUSINESS.addressShort}.` },
 ];
 
 export const businessEssentials = [

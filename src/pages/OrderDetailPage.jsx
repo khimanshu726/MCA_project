@@ -165,7 +165,7 @@ function OrderDetailPage() {
 
             <div className="rounded-2xl border border-ink-100 bg-white p-4 sm:p-5">
               <h3 className="mb-3 font-display text-lg text-ink-900">
-                {order.deliveryMethod === "pickup" ? "Pickup from our shop, Manjhili Chowk" : "Delivery address"}
+                {order.deliveryMethod === "pickup" ? `Pickup from our shop, ${BUSINESS.addressShort}` : "Delivery address"}
               </h3>
               <div className="text-sm text-ink-700">
                 <p className="font-medium text-ink-900">{order.customerName}</p>

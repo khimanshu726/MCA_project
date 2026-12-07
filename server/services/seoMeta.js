@@ -99,7 +99,7 @@ const INFO_PAGES = {
   "/shipping": {
     title: "Shipping and Pickup",
     description:
-      "Delivery charges, delivery times across Purnia, Bihar and India, and free pickup from Elite Impressions at Manjhili Chowk, Purnia.",
+      "Delivery charges, delivery times across Purnia, Bihar and India, and free pickup from Elite Impressions in Madhubani, Purnia.",
   },
   "/refunds": {
     title: "Refunds and Cancellations",

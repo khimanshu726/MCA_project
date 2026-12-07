@@ -220,3 +220,13 @@ describe("the shop's GSTIN", () => {
     expect(screen.getByText(/GSTIN 10ADTPM9552H1Z8/)).toBeInTheDocument();
   });
 });
+
+describe("address and hours match the Google Business Profile", () => {
+  it("uses Google's address and Mon–Sat 9 AM – 7 PM", async () => {
+    const { BUSINESS } = await import("../config/business");
+    expect(BUSINESS.addressDisplay).toBe("Bihar Press, Maheshkhunt - Madhepura - Purnia Rd, Madhubani, Purnia, Bihar 854301");
+    expect(BUSINESS.address).toMatchObject({ locality: "Purnia", postalCode: "854301" });
+    expect(BUSINESS.openingDays).toEqual(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]);
+    expect([BUSINESS.opens, BUSINESS.closes, BUSINESS.hoursDisplay]).toEqual(["09:00", "19:00", "Mon–Sat, 9 AM – 7 PM"]);
+  });
+});

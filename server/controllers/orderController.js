@@ -190,7 +190,7 @@ export const createOrder = async (req, res, next) => {
       };
     });
 
-    // Collected free from the shop at Manjhili Chowk: no shipping charge.
+    // Collected free from the shop: no shipping charge.
     const isPickup = req.body.deliveryMethod === "pickup";
     const pricing = computeCartPricing(
       requestedLineItems.map((item) => {
