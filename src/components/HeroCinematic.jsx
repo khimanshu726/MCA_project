@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { heroMedia as defaultHeroMedia } from "../data";
+import { BUSINESS } from "../config/business";
 
 /**
  * Full-bleed cinematic hero. Ships with an on-brand animated gradient backdrop
@@ -55,7 +56,7 @@ function HeroCinematic({ media = defaultHeroMedia }) {
 
       <div className="hero-cinematic-inner">
         <div className="hero-cinematic-copy">
-          <p className="eyebrow">Bihar Press · Manjhili Chowk, Purnia</p>
+          <p className="eyebrow">Bihar Press · {BUSINESS.addressShort}</p>
           <h1 className="hero-cinematic-title">Purnia&rsquo;s printing press.</h1>
           <p className="hero-cinematic-lead">
             Wedding cards, visiting cards and school supplies, delivered across India.

@@ -15,7 +15,7 @@ function ShippingPage() {
       eyebrow="Shipping"
       title="Shipping and pickup"
       intro={`How ${BUSINESS.name} gets your order to you: delivery across India, or free pickup from our shop in Purnia.`}
-      description="Delivery charges, delivery times across Purnia, Bihar and India, and free pickup from Elite Impressions at Manjhili Chowk, Purnia."
+      description="Delivery charges, delivery times across Purnia, Bihar and India, and free pickup from Elite Impressions in Madhubani, Purnia."
       path="/shipping"
       updated={SHIPPING_UPDATED}
     >

@@ -77,11 +77,11 @@ const FAQS = [
     a: (
       <>
         Yes — we deliver across India, usually in about a day in Purnia, 2&ndash;4 days in the rest of Bihar and
-        4&ndash;7 days elsewhere, after your order is made. Or pick it up free from our shop at Manjhili Chowk. Charges
+        4&ndash;7 days elsewhere, after your order is made. Or pick it up free from our shop in {BUSINESS.addressShort}. Charges
         and details are on the <Link to="/shipping">shipping page</Link>.
       </>
     ),
-    text: "Yes — we deliver across India, usually in about a day in Purnia, 2–4 days in the rest of Bihar and 4–7 days elsewhere, after your order is made. Or pick it up free from our shop at Manjhili Chowk.",
+    text: `Yes — we deliver across India, usually in about a day in Purnia, 2–4 days in the rest of Bihar and 4–7 days elsewhere, after your order is made. Or pick it up free from our shop in ${BUSINESS.addressShort}.`,
   },
   {
     q: "Will I see a proof before you print?",

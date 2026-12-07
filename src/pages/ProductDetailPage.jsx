@@ -31,6 +31,7 @@ import { formatLeadTime } from "../utils/leadTime";
 import { productPath } from "../utils/productPath";
 import { categoryFamily, categoryLabel, parentCategory } from "../data";
 import { getTemplateForProduct, isCustomizableProduct } from "../customizer/templates";
+import { BUSINESS } from "../config/business";
 
 const currencyFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -42,7 +43,7 @@ const fmt = (value) => currencyFormatter.format(value || 0);
 const TRUST = [
   { icon: ShieldCheck, label: "Secure checkout", detail: "Encrypted payments" },
   { icon: Truck, label: "Pan-India shipping", detail: "+ local delivery in Purnia" },
-  { icon: Store, label: "Free store pickup", detail: "Manjhili Chowk, Purnia" },
+  { icon: Store, label: "Free store pickup", detail: BUSINESS.addressShort },
 ];
 
 // Wedding and event cards carry names, dates and venues; a proof before

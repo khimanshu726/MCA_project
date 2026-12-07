@@ -8,7 +8,7 @@ function AboutPage() {
     <InfoPage
       eyebrow="About us"
       title="About Elite Impressions"
-      intro={`Elite Impressions is the online shop of ${BUSINESS.legalName}, a printing press at Manjhili Chowk in Purnia, Bihar.`}
+      intro={`Elite Impressions is the online shop of ${BUSINESS.legalName}, a printing press in ${BUSINESS.addressShort}, Bihar.`}
       description="Elite Impressions is the online shop of Bihar Press, a printing press in Purnia, Bihar: business cards, wedding invitations, banners, packaging, merchandise, photo gifts and school supplies."
       path="/about"
     >

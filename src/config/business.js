@@ -4,9 +4,9 @@
  * the homepage LocalBusiness structured data so the two never drift apart, which
  * is what local search relies on.
  *
- * Everything here is real, provided by the business. Opening days are assumed
- * Monday–Saturday (hours were given as 10 AM–6 PM); adjust `openingDays` if the
- * shop keeps different days.
+ * Everything here is real and matches the shop's Google Business Profile
+ * ("Bihar press", verified): the same address and hours on both is what local
+ * search rewards. Change them in both places together.
  */
 export const BUSINESS = {
   // Online store brand (what users see everywhere on the site)…
@@ -32,18 +32,20 @@ export const BUSINESS = {
   // print orders in India start on WhatsApp, so it's offered on every page.
   whatsapp: "919288675153",
   address: {
-    street: "Bihar Press, Manjhili Chowk",
+    street: "Maheshkhunt - Madhepura - Purnia Rd, Madhubani",
     locality: "Purnia",
     region: "Bihar",
     postalCode: "854301",
     country: "IN",
   },
-  addressDisplay: "Bihar Press, Manjhili Chowk, Purnia, Bihar 854301",
+  addressDisplay: "Bihar Press, Maheshkhunt - Madhepura - Purnia Rd, Madhubani, Purnia, Bihar 854301",
+  // Where the shop is, in a few words (pickup notes, page intros).
+  addressShort: "Madhubani, Purnia",
   areaServed: "Purnia, Bihar",
   openingDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-  opens: "10:00",
-  closes: "18:00",
-  hoursDisplay: "Mon–Sat, 10 AM – 6 PM",
+  opens: "09:00",
+  closes: "19:00",
+  hoursDisplay: "Mon–Sat, 9 AM – 7 PM",
   instagram: "https://instagram.com/_elite_impressions_",
   // Google Business Profile ("Bihar Press", Purnia). The maps link binds the
   // site's LocalBusiness entity to the profile (schema sameAs); the review link
