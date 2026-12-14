@@ -6,7 +6,7 @@ export const navigationLinks = [
   { to: "/products", label: "Products" },
   { to: "/customize", label: "Customize" },
 ];
-import { BUSINESS } from "./config/business";
+import { BUSINESS } from "./config/business.js";
 
 
 export const utilityLinks = [
