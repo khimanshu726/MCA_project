@@ -1,0 +1,35 @@
+name: Keep site awake
+
+# Backup for server/services/keepAwake.js. Render's free plan puts the site to
+# sleep after 15 idle minutes, and while it sleeps tells Google not to crawl
+# it. The server pings itself while it runs; this wakes it if it ever is
+# asleep. GitHub may run this late or skip a run, so it is only the backup.
+# Delete this file (and set KEEP_AWAKE=false on Render) on a paid plan.
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-awake
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open a real page and check robots.txt
+        run: |
+          # A sleeping server takes about a minute to wake.
+          if ! curl -fsS --max-time 120 --retry 2 --retry-delay 10 -o /dev/null https://eliteimpressions.co.in/api/health; then
+            echo "::warning::The site did not answer."
+            exit 0
+          fi
+          if curl -fsS --max-time 30 https://eliteimpressions.co.in/robots.txt | grep -q '^Allow: /'; then
+            echo "Awake; Google may crawl the site."
+          else
+            echo "::warning::robots.txt is not ours: Google is being blocked."
+          fi
