@@ -256,12 +256,12 @@ describe("the catalogue batch (Nov 2026)", () => {
     const result = await ensureProductsSeeded();
 
     // 24 for cards, packaging and merch, plus 12 institutional supplies
-    // and 2 for business stationery.
-    expect(result.catalogAdded).toBe(38);
+    // and 9 for business stationery.
+    expect(result.catalogAdded).toBe(45);
     const added = await Product.find({
       id: { $in: [...catalogAdditions, ...institutionAdditions, ...stationeryAdditions].map((p) => p.id) },
     }).lean();
-    expect(added).toHaveLength(38);
+    expect(added).toHaveLength(45);
     expect(added.find((p) => p.id === "bill-books")).toMatchObject({
       category: "Business Stationery",
       minimumOrderQty: 10,

@@ -607,7 +607,8 @@ export const institutionAdditions = [
 
 /**
  * Business stationery (December 2026): what shops and offices reorder. Prices
- * are per book and per sheet, and are starting suggestions like the rest.
+ * are per piece (book, sheet, pad, label…) and are starting suggestions like
+ * the rest.
  * Images come from scripts/buildStationeryMockups.mjs.
  */
 export const STATIONERY_BATCH_ID = "stationery-2026-12";
@@ -626,7 +627,7 @@ export const stationeryAdditions = [
     quantityStep: 5,
     leadTime: "4-5",
     description:
-      "Bill books with your shop's name, address, phone and GSTIN on every page. Each A5 book has 50 numbered bills with a second copy, so you tear off one for the customer and keep one. Need A4, three copies or another format, such as a challan or receipt? Message us for a price.",
+      "Bill books with your shop's name, address, phone and GSTIN on every page. Each A5 book has 50 numbered bills with a second copy, so you tear off one for the customer and keep one. Need A4 or three copies? Message us for a price.",
     materials: ["A5", "50 bills per book", "2 copies of each bill", "Numbered"],
     audience: "Shops, traders and services",
     images: image("bill-books"),
@@ -648,6 +649,132 @@ export const stationeryAdditions = [
     materials: ["A4", "90 gsm", "Full colour", "Printer-friendly"],
     audience: "Shops, offices and professionals",
     images: image("business-letterheads"),
+  },
+  {
+    id: "receipt-voucher-books",
+    name: "Receipt & Voucher Books",
+    category: "Business Stationery",
+    price: 70,
+    priceTiers: [
+      { minQty: 25, price: 60 },
+      { minQty: 50, price: 55 },
+    ],
+    minimumOrderQty: 10,
+    quantityStep: 5,
+    leadTime: "4-5",
+    description:
+      "Cash receipt and payment voucher books with your business name and contact details. Each A6 book has 50 numbered pages with a second copy, so you always keep a record. Tell us whether you want receipts or vouchers.",
+    materials: ["A6", "50 receipts per book", "2 copies of each", "Numbered"],
+    audience: "Shops, offices, schools and trusts",
+    images: image("receipt-voucher-books"),
+  },
+  {
+    id: "delivery-challan-books",
+    name: "Delivery Challan Books",
+    category: "Business Stationery",
+    price: 120,
+    priceTiers: [
+      { minQty: 25, price: 105 },
+      { minQty: 50, price: 95 },
+    ],
+    minimumOrderQty: 10,
+    quantityStep: 5,
+    leadTime: "4-5",
+    description:
+      "Delivery challan books to send with goods, with space for the items, quantity, vehicle number and the receiver's signature. Each A5 book has 50 numbered challans with a second copy for your records.",
+    materials: ["A5", "50 challans per book", "2 copies of each", "Numbered"],
+    audience: "Traders, wholesalers and transporters",
+    images: image("delivery-challan-books"),
+  },
+  {
+    id: "business-envelopes",
+    name: "Printed Business Envelopes",
+    category: "Business Stationery",
+    price: 7,
+    priceTiers: [
+      { minQty: 500, price: 6 },
+      { minQty: 2000, price: 5 },
+    ],
+    minimumOrderQty: 100,
+    quantityStep: 100,
+    leadTime: "4-5",
+    description:
+      "Envelopes printed with your logo, business name and return address, for bills, letters and cheques. They fit an A4 sheet folded in three, and match your letterheads and visiting cards.",
+    materials: ["DL size", "White or kraft", "Logo and return address"],
+    audience: "Shops, offices and professionals",
+    images: image("business-envelopes"),
+  },
+  {
+    id: "file-folders",
+    name: "Printed File Folders",
+    category: "Business Stationery",
+    price: 35,
+    priceTiers: [
+      { minQty: 250, price: 32 },
+      { minQty: 500, price: 30 },
+    ],
+    minimumOrderQty: 50,
+    quantityStep: 25,
+    leadTime: "6-7",
+    description:
+      "Sturdy board folders with your logo and colours on the cover, to hand over quotations, agreements and reports or keep office papers in order. They hold A4 and foolscap sheets.",
+    materials: ["Thick board", "Full-colour cover", "Elastic closure", "A4 and foolscap"],
+    audience: "Offices, clinics and agencies",
+    images: image("file-folders"),
+  },
+  {
+    id: "branded-notepads",
+    name: "Branded Notepads",
+    category: "Business Stationery",
+    price: 45,
+    priceTiers: [
+      { minQty: 100, price: 38 },
+      { minQty: 250, price: 32 },
+    ],
+    minimumOrderQty: 50,
+    quantityStep: 25,
+    leadTime: "4-5",
+    description:
+      "Notepads with your logo and contact details on every page, gummed at the top so sheets tear off cleanly. Useful at the counter and in meetings, and a gift customers keep using.",
+    materials: ["A5", "50 sheets per pad", "Ruled or plain", "Gummed top"],
+    audience: "Shops, hotels, clinics and events",
+    images: image("branded-notepads"),
+  },
+  {
+    id: "address-labels",
+    name: "Address Labels & Stickers",
+    category: "Business Stationery",
+    price: 3,
+    priceTiers: [
+      { minQty: 500, price: 2 },
+      { minQty: 2000, price: 1 },
+    ],
+    minimumOrderQty: 200,
+    quantityStep: 100,
+    leadTime: "3-4",
+    description:
+      "Self-adhesive labels with your logo and return address, and space to write or print the customer's address. Choose a stamp-style edge or a plain one. Great for parcels, courier packets and envelopes.",
+    materials: ["100 × 65 mm", "Self-adhesive paper", "Stamp-style or plain edge"],
+    audience: "Online sellers and shops that courier",
+    images: image("address-labels"),
+  },
+  {
+    id: "employee-id-cards",
+    name: "Employee ID Cards with Lanyard",
+    category: "Business Stationery",
+    price: 60,
+    priceTiers: [
+      { minQty: 25, price: 52 },
+      { minQty: 50, price: 45 },
+    ],
+    minimumOrderQty: 10,
+    quantityStep: 5,
+    leadTime: "5-6",
+    description:
+      "Photo ID cards for your staff with your logo, the employee's name, role, ID number and blood group, in a holder with a lanyard. Send us your staff list and photos and we set up every card.",
+    materials: ["PVC card", "Card holder", "Lanyard", "Data from your list"],
+    audience: "Offices, shops, hospitals and security teams",
+    images: image("employee-id-cards"),
   },
 ];
 

@@ -30,8 +30,7 @@ describe("catalogue additions", () => {
     expect(count).toBe(17);
   });
 
-  it("adds bill books and letterheads under their own Business Stationery category", () => {
-    expect(stationeryAdditions.map((p) => p.name)).toEqual(["Bill Books", "Business Letterheads"]);
+  it("adds nine products under their own Business Stationery category", () => {
     expect(stationeryAdditions.every((p) => p.category === "Business Stationery")).toBe(true);
     expect(categoryMenu.map((item) => item.category)).toContain("Business Stationery");
     expect(CATEGORY_OPTIONS).toContain("Business Stationery");
@@ -40,13 +39,22 @@ describe("catalogue additions", () => {
       expect(occasionListing(id).categories).toContain("Business Stationery");
     }
     // Each opens the right canvas in the studio, with a design to start from.
-    const templates = stationeryAdditions.map((p) => getTemplateForProduct(p));
-    expect(templates.map((t) => t.id)).toEqual(["bill-book", "a4-document"]);
-    expect(templates.every((t) => designsForTemplate(t).length > 0)).toBe(true);
+    expect(Object.fromEntries(stationeryAdditions.map((p) => [p.name, getTemplateForProduct(p).id]))).toEqual({
+      "Bill Books": "bill-book",
+      "Business Letterheads": "a4-document",
+      "Receipt & Voucher Books": "receipt-book",
+      "Delivery Challan Books": "bill-book",
+      "Printed Business Envelopes": "envelope-dl",
+      "Printed File Folders": "folder",
+      "Branded Notepads": "notepad",
+      "Address Labels & Stickers": "address-label",
+      "Employee ID Cards with Lanyard": "id-card",
+    });
+    expect(stationeryAdditions.every((p) => designsForTemplate(getTemplateForProduct(p)).length > 1)).toBe(true);
   });
 
   it("runs every batch, each with its own id", () => {
-    expect(CATALOG_BATCHES.map((b) => b.products.length)).toEqual([24, 12, 2]);
+    expect(CATALOG_BATCHES.map((b) => b.products.length)).toEqual([24, 12, 9]);
     expect(new Set(CATALOG_BATCHES.map((b) => b.id)).size).toBe(3);
   });
 

@@ -169,7 +169,7 @@ export const categoryMenu = [
   {
     label: "Business Stationery",
     category: "Business Stationery",
-    description: "Bill books and letterheads with your business name, address and GSTIN.",
+    description: "Bill books, letterheads, envelopes, folders and ID cards with your business name on them.",
   },
   {
     label: "Banners",
