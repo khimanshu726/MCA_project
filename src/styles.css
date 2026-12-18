@@ -4210,9 +4210,10 @@ textarea {
    is 44px. That is the whole trick, and it costs nothing on desktop.        */
 
 @media (pointer: coarse), (max-width: 1024px) {
-  /* Give small controls room without changing how they look. */
-  .wishlist-toggle,
-  .auth-password-toggle {
+  /* Give small controls room without changing how they look. The heart on a
+     product card and Show/Hide in a password field are already absolute, so
+     they are left alone: making them relative moved them out of place. */
+  .wishlist-toggle:not(.wishlist-toggle-overlay) {
     position: relative;
   }
 
