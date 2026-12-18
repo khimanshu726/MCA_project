@@ -33,7 +33,9 @@ export const findUserById = async (id) => {
 
 export const findUserByFirebaseUid = async (firebaseUid) => {
   if (!firebaseUid) return null;
-  const user = await User.findOne({ firebaseUid });
+  // Oldest first: some customers have more than one record from before first
+  // sign-ins were queued, and every request must settle on the same one.
+  const user = await User.findOne({ firebaseUid }).sort({ createdAt: 1 });
   return user ? user.toObject() : null;
 };
 
@@ -248,7 +250,35 @@ const mapFirebaseProvider = (providerId = "") => {
   return "firebase";
 };
 
+// A new customer's first page sends several requests at once. Left to run side
+// by side, each finds no customer and creates one, and their cart or order can
+// land on a record they never see again. So first sign-ins queue per account.
+const firstSignIns = new Map();
+
+const inTurn = async (key, work) => {
+  const turn = (firstSignIns.get(key) || Promise.resolve()).then(work, work);
+  firstSignIns.set(key, turn);
+
+  try {
+    return await turn;
+  } finally {
+    if (firstSignIns.get(key) === turn) {
+      firstSignIns.delete(key);
+    }
+  }
+};
+
 export const upsertCustomerFromFirebaseClaims = async (decodedToken) => {
+  const firebaseUid = decodedToken.uid || "";
+
+  if (!firebaseUid || (await findUserByFirebaseUid(firebaseUid))) {
+    return upsertCustomer(decodedToken);
+  }
+
+  return inTurn(firebaseUid, () => upsertCustomer(decodedToken));
+};
+
+const upsertCustomer = async (decodedToken) => {
   const firebaseUid = decodedToken.uid || "";
   const email = normalizeEmail(decodedToken.email || "");
   // Anyone can open an account in someone else's name; only the owner of the
