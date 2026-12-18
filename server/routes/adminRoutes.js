@@ -9,6 +9,7 @@ import {
   getAdminProducts,
   getAdminUsers,
   postAdminProductImages,
+  refundAdminOrder,
   updateAdminOrder,
   updateAdminProduct,
 } from "../controllers/adminController.js";
@@ -38,6 +39,8 @@ router.get("/orders", getAdminOrders);
 router.get("/orders/:id", getAdminOrder);
 router.put("/orders/:id", updateAdminOrder);
 router.delete("/orders/:id", deleteAdminOrder);
+// Give a cancelled or returned order's online payment back.
+router.post("/orders/:id/refund", refundAdminOrder);
 router.get("/users", getAdminUsers);
 router.get("/products", getAdminProducts);
 router.post("/products", createAdminProduct);

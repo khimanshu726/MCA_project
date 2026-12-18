@@ -266,7 +266,17 @@ export const updateProductRecord = async (id, updates) => {
   // Whitelist, then save() rather than findOneAndUpdate so the schema's
   // pre('validate') hook runs — that's where the slug is (re)assigned and the
   // price ≤ mrp rule is enforced; both are skipped by findOneAndUpdate.
+  //
+  // Stock is different when the form says what it was when it was opened
+  // (`stockWas`): orders may have come in since, so the difference is applied
+  // to the stock as it is now instead of writing the old figure back.
+  const stockChange =
+    updates.stock !== undefined && updates.stockWas !== undefined
+      ? Number(updates.stock) - Number(updates.stockWas)
+      : null;
+
   for (const key of EDITABLE_PRODUCT_FIELDS) {
+    if (key === "stock" && stockChange !== null) continue;
     if (updates[key] !== undefined) {
       product[key] = updates[key];
     }
@@ -288,6 +298,16 @@ export const updateProductRecord = async (id, updates) => {
   }
 
   await product.save();
+
+  if (stockChange) {
+    const updated = await Product.findOneAndUpdate(
+      { id },
+      [{ $set: { stock: { $max: [0, { $add: ["$stock", stockChange] }] } } }],
+      { returnDocument: "after", updatePipeline: true },
+    );
+    if (updated) return serializeProduct(updated);
+  }
+
   return serializeProduct(product);
 };
 
@@ -299,9 +319,12 @@ export const deleteProductRecord = async (id) => {
 // Atomic, race-condition-safe stock decrement: the `stock: { $gte: quantity }`
 // filter is evaluated by MongoDB at the document level, so two concurrent
 // requests racing for the last unit of stock cannot both succeed.
-export const decrementStockAtomic = async (id, quantity) => {
+//
+// `anyStatus` is for an order that already exists: its product may have been
+// hidden from the shop since, but the order still needs its items.
+export const decrementStockAtomic = async (id, quantity, { anyStatus = false } = {}) => {
   const product = await Product.findOneAndUpdate(
-    { id, status: "active", stock: { $gte: quantity } },
+    { id, ...(anyStatus ? {} : { status: "active" }), stock: { $gte: quantity } },
     { $inc: { stock: -quantity } },
     { new: true },
   );

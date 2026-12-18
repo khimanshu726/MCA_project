@@ -1,9 +1,12 @@
 import crypto from "node:crypto";
 import { Payment } from "../models/Payment.js";
 import { WebhookLog } from "../models/WebhookLog.js";
-import { updateOrderRecord, getOrderById } from "./orderStore.js";
-import { notifyOrderConfirmed, sendPaymentFailed } from "./email/resendService.js";
+import { Order } from "../models/Order.js";
+import { getOrderById, setOrderFields } from "./orderStore.js";
+import { changeOrderStatus } from "./orderLifecycle.js";
+import { notifyOrderConfirmed, sendAdminOrderCancelledEmail, sendPaymentFailed } from "./email/resendService.js";
 import razorpayInstance from "../config/razorpay.js";
+import { allowedOrderStatuses } from "../utils/orderHelpers.js";
 
 const timingSafeHexEqual = (expected, received) => {
   const expectedBuffer = Buffer.from(expected, "hex");
@@ -75,9 +78,17 @@ const findOrCreatePayment = async ({ razorpayOrderId, razorpayPaymentId, order, 
 
 /**
  * Idempotently marks a payment captured: records the Payment document and
- * transitions the local order out of PaymentPending into Placed/Paid with a
- * status-history entry. Safe to call from both the client verify endpoint
- * and the payment.captured webhook — whichever arrives second is a no-op.
+ * confirms the order it pays for. Safe to call from the client verify
+ * endpoint, the payment.captured webhook and the upkeep job: whichever comes
+ * second changes nothing.
+ *
+ * The money is real whatever happened to the order in the meantime:
+ * - still waiting for it: the order is placed;
+ * - given up on (the customer closed the payment window, or took over an hour)
+ *   and paid after all: the order is reopened, with a note, and takes its
+ *   items out of stock again if they're there;
+ * - cancelled by the shop: it stays cancelled, is marked paid, and the shop is
+ *   told, so it can refund it.
  */
 export const recordPaymentCaptured = async ({ razorpayOrderId, razorpayPaymentId, method = "", gatewayResponse = null }) => {
   const order = await getOrderById(razorpayOrderId);
@@ -90,49 +101,58 @@ export const recordPaymentCaptured = async ({ razorpayOrderId, razorpayPaymentId
     defaults: { status: "captured", method, gatewayResponse },
   });
 
-  if (!created && payment.status !== "captured") {
+  if (!created && !["captured", "refunded", "partially_refunded"].includes(payment.status)) {
     payment.status = "captured";
     if (method) payment.method = method;
     if (gatewayResponse) payment.gatewayResponse = gatewayResponse;
     await payment.save();
   }
 
-  // Captured before the update: this is the transition that turns a pending
-  // online order into a confirmed one, which is exactly when the customer is
-  // owed their confirmation email.
-  const wasPendingPayment = order.orderStatus === "PaymentPending";
+  if (["Paid", "Refunded"].includes(order.paymentStatus)) return { order, payment };
 
-  const updatedOrder = await updateOrderRecord(razorpayOrderId, (currentOrder) => {
-    if (currentOrder.paymentStatus === "Paid") return currentOrder;
-
-    const isPendingPayment = currentOrder.orderStatus === "PaymentPending";
-    return {
-      ...currentOrder,
-      paymentStatus: "Paid",
-      razorpayPaymentId,
-      orderStatus: isPendingPayment ? "Placed" : currentOrder.orderStatus,
-      statusHistory: isPendingPayment
-        ? [
-            ...(currentOrder.statusHistory || []),
-            { status: "Placed", changedAt: new Date().toISOString(), note: "Payment captured." },
-          ]
-        : currentOrder.statusHistory,
-      updatedAt: new Date().toISOString(),
-    };
+  const paid = { paymentStatus: "Paid", razorpayPaymentId };
+  let result = await changeOrderStatus(order.id, {
+    from: ["PaymentPending"],
+    to: "Placed",
+    note: "Payment captured.",
+    set: paid,
   });
-
-  // Payment succeeded → send the confirmation. This path runs from both the
-  // client verify endpoint and the payment.captured webhook; notifyOrderConfirmed
-  // claims the send atomically, so only one of them actually dispatches.
-  // Fire-and-forget: a slow or failing mailer must not delay recording the
-  // capture (which is what keeps the gateway's retry loop satisfied).
-  if (updatedOrder && wasPendingPayment) {
-    notifyOrderConfirmed(updatedOrder).catch((error) => {
-      console.error(`Order confirmation email failed for ${updatedOrder.orderId}:`, error);
+  if (!result.changed) {
+    result = await changeOrderStatus(order.id, {
+      from: ["PaymentFailed"],
+      to: "Placed",
+      note: "Paid after the payment was cancelled.",
+      // The shop should see it as a new order even if it had opened it before.
+      set: { ...paid, notificationStatus: "Unread" },
+      evenIfShort: true,
     });
   }
 
-  return { order: updatedOrder, payment };
+  if (result.changed) {
+    // This path runs from several places at once; notifyOrderConfirmed claims
+    // the send atomically, so only one of them dispatches. Fire-and-forget: a
+    // slow or failing mailer must not delay recording the capture (which is
+    // what keeps the gateway's retry loop satisfied).
+    notifyOrderConfirmed(result.order).catch((error) => {
+      console.error(`Order confirmation email failed for ${result.order.orderId}:`, error);
+    });
+    return { order: result.order, payment };
+  }
+
+  // Someone else recorded it first, or the order is in another state.
+  const marked = await Order.findOneAndUpdate(
+    { _id: result.order._id, paymentStatus: { $nin: ["Paid", "Refunded"] } },
+    { $set: paid },
+    { returnDocument: "after" },
+  ).lean();
+
+  if (marked?.orderStatus === "Cancelled") {
+    sendAdminOrderCancelledEmail(marked, { paidAfterCancelling: true }).catch((error) => {
+      console.error(`[email] paid-after-cancel alert failed for ${marked.orderId}:`, error);
+    });
+  }
+
+  return { order: marked || (await getOrderById(order.id)), payment };
 };
 
 /**
@@ -170,65 +190,216 @@ export const recordPaymentFailed = async ({ razorpayOrderId, razorpayPaymentId, 
   return { order, payment };
 };
 
-/** Applies a refund.processed webhook to the Payment + Order records. */
+/**
+ * Records a refund the gateway has completed. Called with the answer to our
+ * own request, by the refund.processed webhook and by the upkeep job, in any
+ * order and more than once; each refund is counted once.
+ */
 export const applyRefundProcessed = async ({ razorpayPaymentId, refundId, amount, status = "processed", notes = "" }) => {
+  await Payment.updateOne(
+    { razorpayPaymentId, "refundHistory.refundId": { $ne: refundId } },
+    { $push: { refundHistory: { refundId, amount, status, notes, processedAt: new Date() } } },
+  );
   const payment = await Payment.findOne({ razorpayPaymentId });
   if (!payment) return { payment: null, order: null };
 
-  const alreadyRecorded = payment.refundHistory.some((entry) => entry.refundId === refundId);
-  if (!alreadyRecorded) {
-    payment.refundHistory.push({ refundId, amount, status, notes, processedAt: new Date() });
-  }
   payment.refundId = refundId;
   payment.refundStatus = status;
-
-  const refundedTotal = payment.refundHistory.reduce((sum, entry) => sum + entry.amount, 0);
-  payment.status = refundedTotal >= payment.amount ? "refunded" : "partially_refunded";
+  payment.status = refundedSoFar(payment) >= payment.amount ? "refunded" : "partially_refunded";
   await payment.save();
 
-  const order = payment.status === "refunded"
-    ? await updateOrderRecord(payment.razorpayOrderId, (currentOrder) => ({
-        ...currentOrder,
-        paymentStatus: "Refunded",
-        orderStatus: "Refunded",
-        statusHistory: (currentOrder.statusHistory || []).some((entry) => entry.status === "Refunded")
-          ? currentOrder.statusHistory
-          : [
-              ...(currentOrder.statusHistory || []),
-              { status: "Refunded", changedAt: new Date().toISOString(), note: "Refund processed by gateway." },
-            ],
-        updatedAt: new Date().toISOString(),
-      }))
-    : await getOrderById(payment.razorpayOrderId);
+  if (payment.status !== "refunded") {
+    return { payment, order: await getOrderById(payment.razorpayOrderId) };
+  }
 
-  return { payment, order };
+  const refunded = { paymentStatus: "Refunded", refundStatus: "refunded", refundId, refundError: "" };
+  const { order, changed } = await changeOrderStatus(payment.razorpayOrderId, {
+    from: allowedOrderStatuses.filter((value) => value !== "Refunded"),
+    to: "Refunded",
+    note: "Refund processed by gateway.",
+    set: refunded,
+  });
+  return { payment, order: changed || !order ? order : await setOrderFields(order.id, refunded) };
+};
+
+const refundedSoFar = (payment) => payment.refundHistory.reduce((sum, entry) => sum + entry.amount, 0);
+
+// A request that was cut off (a restart) may be made again after this long.
+// Razorpay refuses to return more than was paid, so it can't be paid out twice.
+const REFUND_RETRY_AFTER_MS = 10 * 60 * 1000;
+
+const refuse = (message) => Object.assign(new Error(message), { statusCode: 409 });
+
+// The SDK rejects with { error: { description } } rather than an Error.
+const gatewayMessage = (error) => error?.error?.description || error?.message || "Razorpay didn't accept the refund.";
+
+const failRefund = (orderId, message) => setOrderFields(orderId, { refundStatus: "failed", refundError: message });
+
+/**
+ * Returns everything an order was paid online, through Razorpay.
+ *
+ * Never throws for a refund the gateway refuses: the order is marked
+ * "failed" with the reason, so it shows in the admin instead of being lost.
+ * It does throw (409) when there is nothing to refund.
+ */
+export const refundOrder = async (id) => {
+  const order = await getOrderById(id);
+  if (!order) return null;
+  if (order.paymentStatus !== "Paid") throw refuse("This order has no payment to refund.");
+  if (!order.razorpayPaymentId) {
+    throw refuse("This order wasn't paid online, so it has to be refunded by hand.");
+  }
+
+  // Only one request may ask the gateway, however many arrive together.
+  const claimed = await Order.findOneAndUpdate(
+    {
+      _id: order._id,
+      paymentStatus: "Paid",
+      $or: [
+        { refundStatus: { $nin: ["processing", "refunded"] } },
+        {
+          refundStatus: "processing",
+          refundId: { $in: ["", null] },
+          refundRequestedAt: { $lt: new Date(Date.now() - REFUND_RETRY_AFTER_MS) },
+        },
+      ],
+    },
+    { $set: { refundStatus: "processing", refundError: "", refundId: "", refundRequestedAt: new Date() } },
+    { returnDocument: "after" },
+  ).lean();
+  if (!claimed) return getOrderById(order.id);
+
+  if (!razorpayInstance) {
+    return failRefund(order.id, "Online payments are not configured on this server.");
+  }
+
+  const { razorpayPaymentId } = claimed;
+  try {
+    const payment = await Payment.findOne({ razorpayPaymentId });
+    const amount = (payment?.amount ?? claimed.price) - (payment ? refundedSoFar(payment) : 0);
+    const refund = await razorpayInstance.payments.refund(razorpayPaymentId, {
+      amount: Math.round(amount * 100),
+      notes: { order: claimed.orderId },
+    });
+    return await recordRefundState(claimed, refund);
+  } catch (error) {
+    const message = gatewayMessage(error);
+    console.error(`Refund failed for ${claimed.orderId}: ${message}`);
+    return failRefund(order.id, message);
+  }
+};
+
+// What the gateway says about a refund: done, on its way, or failed.
+const recordRefundState = async (order, refund) => {
+  if (refund.status === "processed") {
+    const { order: refunded } = await applyRefundProcessed({
+      razorpayPaymentId: order.razorpayPaymentId,
+      refundId: refund.id,
+      amount: (refund.amount || 0) / 100,
+    });
+    if (refunded) return refunded;
+  }
+  if (refund.status === "failed") return failRefund(order.id, "Razorpay couldn't complete the refund.");
+  return setOrderFields(order.id, { refundId: refund.id });
 };
 
 /**
- * Refund interface for future admin tooling. Initiates the refund at the
- * gateway; the authoritative state change lands via the refund.processed
- * webhook (applyRefundProcessed), so this only kicks the process off.
+ * Asks Razorpay how refunds that were still on their way are doing, so an
+ * order doesn't wait forever for a webhook that was missed or never set up.
  */
-export const initiateRefund = async ({ razorpayPaymentId, amountInRupees, notes = {} }) => {
-  if (!razorpayInstance) {
-    throw new Error("Refunds are not available: Razorpay is not configured on this server.");
+export const settlePendingRefunds = async () => {
+  if (!razorpayInstance) return;
+  const waiting = await Order.find({ refundStatus: "processing", refundId: { $nin: ["", null] } })
+    .limit(50)
+    .lean();
+  for (const order of waiting) {
+    try {
+      await recordRefundState(order, await razorpayInstance.refunds.fetch(order.refundId));
+    } catch (error) {
+      console.warn(`Couldn't check the refund for ${order.orderId}: ${gatewayMessage(error)}`);
+    }
   }
+};
 
-  const payment = await Payment.findOne({ razorpayPaymentId, status: "captured" });
-  if (!payment) {
-    throw new Error("No captured payment found for this transaction.");
+// Payments that take longer than this are treated as abandoned.
+export const ABANDONED_AFTER_MS = 60 * 60 * 1000;
+// Past this, give up on asking the gateway and release the items anyway.
+const STOP_ASKING_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Closes online orders nobody finished paying for, so their items go back on
+ * sale. A customer who closes the tab never tells us, and each of those used
+ * to keep its items out of stock for good.
+ *
+ * Razorpay is asked first: if the payment did go through and only the news of
+ * it was lost, the order is confirmed instead.
+ */
+export const releaseAbandonedOrders = async (now = Date.now()) => {
+  const abandoned = await Order.find({
+    orderStatus: "PaymentPending",
+    createdAt: { $lt: new Date(now - ABANDONED_AFTER_MS) },
+  })
+    .sort({ createdAt: 1 })
+    .limit(50)
+    .lean();
+
+  for (const order of abandoned) {
+    try {
+      if (razorpayInstance && order.razorpayOrderId) {
+        const tooOldToAsk = now - new Date(order.createdAt).getTime() > STOP_ASKING_AFTER_MS;
+        let payments = [];
+        try {
+          payments = (await razorpayInstance.orders.fetchPayments(order.razorpayOrderId)).items || [];
+        } catch (error) {
+          if (!tooOldToAsk) throw error;
+        }
+
+        const captured = payments.find((payment) => payment.status === "captured");
+        if (captured) {
+          await recordPaymentCaptured({
+            razorpayOrderId: order.razorpayOrderId,
+            razorpayPaymentId: captured.id,
+            method: captured.method || "",
+            gatewayResponse: captured,
+          });
+          continue;
+        }
+        // The bank has approved it but the money hasn't moved yet.
+        if (!tooOldToAsk && payments.some((payment) => payment.status === "authorized")) continue;
+      }
+
+      await changeOrderStatus(order.id, {
+        from: ["PaymentPending"],
+        to: "PaymentFailed",
+        note: "Payment never completed; items released.",
+      });
+    } catch (error) {
+      console.warn(`Couldn't close the unpaid order ${order.orderId}: ${gatewayMessage(error)}`);
+    }
   }
+};
 
-  const refund = await razorpayInstance.payments.refund(razorpayPaymentId, {
-    ...(amountInRupees ? { amount: Math.round(amountInRupees * 100) } : {}),
-    notes,
-  });
+const UPKEEP_INTERVAL_MS = 5 * 60 * 1000;
 
-  payment.refundId = refund.id;
-  payment.refundStatus = refund.status || "pending";
-  await payment.save();
-
-  return refund;
+/** Runs both jobs now and every five minutes; returns a function that stops them. */
+export const startOrderUpkeep = ({ intervalMs = UPKEEP_INTERVAL_MS } = {}) => {
+  let running = false;
+  const run = async () => {
+    if (running) return;
+    running = true;
+    try {
+      await releaseAbandonedOrders();
+      await settlePendingRefunds();
+    } catch (error) {
+      console.error("[order-upkeep] failed:", error);
+    } finally {
+      running = false;
+    }
+  };
+  run();
+  const timer = setInterval(run, intervalMs);
+  timer.unref?.();
+  return () => clearInterval(timer);
 };
 
 /**
@@ -276,6 +447,16 @@ export const handleWebhookEvent = async (eventName, payload) => {
         amount: (refundEntity.amount || 0) / 100,
         status: refundEntity.status || "processed",
       });
+      return { status: "processed" };
+    }
+    case "refund.failed": {
+      const order = refundEntity?.payment_id
+        ? await Order.findOne({ razorpayPaymentId: refundEntity.payment_id, refundId: refundEntity.id }).lean()
+        : null;
+      if (!order) return { status: "ignored", detail: "No order is waiting for this refund." };
+
+      const failed = await failRefund(order.id, "Razorpay couldn't complete the refund.");
+      await sendAdminOrderCancelledEmail(failed);
       return { status: "processed" };
     }
     default:

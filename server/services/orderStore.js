@@ -50,9 +50,11 @@ export const listOrders = async ({
   return orders.map((o) => o.toObject());
 };
 
+/** An order can be named by its internal id, its order number or its Razorpay id. */
+export const orderIdFilter = (id) => ({ $or: [{ id }, { orderId: id }, { razorpayOrderId: id }] });
+
 export const getOrderById = async (id) => {
-  const filter = { $or: [{ id }, { orderId: id }, { razorpayOrderId: id }] };
-  const order = await Order.findOne(filter);
+  const order = await Order.findOne(orderIdFilter(id));
   return order ? order.toObject() : null;
 };
 
@@ -62,23 +64,16 @@ export const createOrderRecord = async (orderData) => {
   return order.toObject();
 };
 
-export const updateOrderRecord = async (id, updater) => {
-  const currentOrder = await Order.findOne({ $or: [{ id }, { orderId: id }, { razorpayOrderId: id }] });
-
-  if (!currentOrder) {
-    return null;
-  }
-
-  const plainOrder = currentOrder.toObject();
-  const nextOrder = typeof updater === "function" ? updater(plainOrder) : { ...plainOrder, ...updater };
-  delete nextOrder._id;
-
+/**
+ * Writes just these fields. Not for the status: that can also move stock, so it
+ * goes through orderLifecycle.changeOrderStatus.
+ */
+export const setOrderFields = async (id, fields) => {
   const updated = await Order.findOneAndUpdate(
-    { $or: [{ id }, { orderId: id }, { razorpayOrderId: id }] },
-    nextOrder,
-    { new: true, runValidators: true }
+    orderIdFilter(id),
+    { $set: fields },
+    { returnDocument: "after", runValidators: true },
   );
-
   return updated ? updated.toObject() : null;
 };
 
@@ -92,7 +87,7 @@ export const updateOrderRecord = async (id, updater) => {
  */
 export const claimOrderConfirmationEmail = async (id) => {
   const claimed = await Order.findOneAndUpdate(
-    { $and: [{ $or: [{ id }, { orderId: id }, { razorpayOrderId: id }] }, { confirmationEmailSentAt: null }] },
+    { $and: [orderIdFilter(id), { confirmationEmailSentAt: null }] },
     { $set: { confirmationEmailSentAt: new Date() } },
     { new: true }
   );
@@ -108,7 +103,7 @@ export const claimOrderConfirmationEmail = async (id) => {
  */
 export const releaseOrderConfirmationEmailClaim = async (id) => {
   await Order.updateOne(
-    { $or: [{ id }, { orderId: id }, { razorpayOrderId: id }] },
+    orderIdFilter(id),
     { $set: { confirmationEmailSentAt: null } }
   );
 };
@@ -120,7 +115,7 @@ export const releaseOrderConfirmationEmailClaim = async (id) => {
  */
 export const claimAdminOrderAlert = async (id) => {
   const claimed = await Order.findOneAndUpdate(
-    { $and: [{ $or: [{ id }, { orderId: id }, { razorpayOrderId: id }] }, { adminNotifiedAt: null }] },
+    { $and: [orderIdFilter(id), { adminNotifiedAt: null }] },
     { $set: { adminNotifiedAt: new Date() } },
     { new: true }
   );
@@ -129,27 +124,7 @@ export const claimAdminOrderAlert = async (id) => {
 
 export const releaseAdminOrderAlertClaim = async (id) => {
   await Order.updateOne(
-    { $or: [{ id }, { orderId: id }, { razorpayOrderId: id }] },
+    orderIdFilter(id),
     { $set: { adminNotifiedAt: null } }
   );
-};
-
-export const deleteOrderRecord = async (id) => {
-  const result = await Order.findOneAndDelete({ $or: [{ id }, { orderId: id }, { razorpayOrderId: id }] });
-  return !!result;
-};
-
-export const bulkUpdateOrderRecords = async (ids, updater) => {
-  const result = await Order.updateMany(
-    { $or: [{ id: { $in: ids } }, { orderId: { $in: ids } }] },
-    { $set: updater }
-  );
-  return result;
-};
-
-export const bulkDeleteOrderRecords = async (ids) => {
-  const result = await Order.deleteMany({
-    $or: [{ id: { $in: ids } }, { orderId: { $in: ids } }],
-  });
-  return result;
 };

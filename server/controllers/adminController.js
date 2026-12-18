@@ -1,4 +1,4 @@
-import { getOrder, getOrders, updateOrder, deleteOrder } from "./orderController.js";
+import { deleteOrder, getOrder, getOrders, refundOrderPayment, updateOrder } from "./orderController.js";
 import { listUsers } from "../services/userStore.js";
 import {
   createProductRecord,
@@ -89,6 +89,10 @@ const validateProductPayload = (payload = {}, { partial = false } = {}) => {
     }
   }
 
+  if (has("stockWas") && !Number.isInteger(Number(payload.stockWas))) {
+    errors.stock = "Reload the product and enter the stock again.";
+  }
+
   if (has("minimumOrderQty")) {
     const moq = Number(payload.minimumOrderQty);
     if (!Number.isInteger(moq) || moq < 1) {
@@ -160,6 +164,7 @@ export const getAdminOrders = getOrders;
 export const getAdminOrder = getOrder;
 export const updateAdminOrder = updateOrder;
 export const deleteAdminOrder = deleteOrder;
+export const refundAdminOrder = refundOrderPayment;
 
 export const getAdminUsers = async (_req, res, next) => {
   try {

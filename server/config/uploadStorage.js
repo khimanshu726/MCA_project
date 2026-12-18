@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import multer from "multer";
 import path from "node:path";
 import { mkdirSync } from "node:fs";
@@ -60,26 +61,37 @@ export const requireDurableStorage = (_req, res, next) => {
   return next();
 };
 
+/** Every file multer took from this request, whichever way the route accepts them. */
+export const uploadedFilesOf = (req) => [
+  ...(req.file ? [req.file] : []),
+  ...(Array.isArray(req.files) ? req.files : Object.values(req.files || {}).flat()),
+];
+
 /**
  * The same guard for routes where the file is optional — checkout being the
  * one that matters. Attaching artwork is optional there, so refusing the whole
  * route would block every order, including cash-on-delivery ones carrying no
  * file at all. This only objects when a file was actually sent.
  *
- * Runs after multer (it needs `req.file`), so the doomed file has already been
+ * Runs after multer (it needs the parsed files), so the doomed file has already been
  * written; it's removed here rather than left behind as litter.
  */
 export const rejectFileWhenStorageNotDurable = async (req, res, next) => {
-  if (!req.file || isUploadStorageDurable()) {
+  const files = uploadedFilesOf(req);
+  if (files.length === 0 || isUploadStorageDurable()) {
     return next();
   }
 
-  if (req.file.path) {
-    await unlink(req.file.path).catch(() => {
-      // Best-effort: the response below is what matters, and on a disk Render
-      // is about to erase anyway, a leftover file is the lesser problem.
-    });
-  }
+  await Promise.all(
+    files
+      .filter((file) => file.path)
+      .map((file) =>
+        unlink(file.path).catch(() => {
+          // Best-effort: the response below is what matters, and on a disk Render
+          // is about to erase anyway, a leftover file is the lesser problem.
+        }),
+      ),
+  );
 
   return res.status(503).json(STORAGE_NOT_CONFIGURED);
 };
@@ -160,6 +172,10 @@ export const createCloudinaryStorage = (getParams) => ({
   },
 });
 
+// Files of one request arrive within the same millisecond and can share a name
+// (the front of two designs), so the time alone would overwrite one of them.
+const uniquePrefix = () => `${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
+
 /**
  * Builds a multer instance for one upload purpose.
  *
@@ -184,7 +200,7 @@ export const createUploader = ({
       return {
         folder: `elite-empressions/${folder}`,
         format: cloudinaryFormatFor(file.mimetype),
-        public_id: `${Date.now()}_${baseName}`,
+        public_id: `${uniquePrefix()}_${baseName}`,
         ...(deliveryType !== "upload" ? { type: deliveryType } : {}),
       };
     });
@@ -199,7 +215,7 @@ export const createUploader = ({
       cb(null, dir);
     },
     filename: (_req, file, cb) =>
-      cb(null, `${diskPrefix}-${Date.now()}-${file.originalname.replace(/[^a-zA-Z0-9.]/g, "_")}`),
+      cb(null, `${diskPrefix}-${uniquePrefix()}-${file.originalname.replace(/[^a-zA-Z0-9.]/g, "_")}`),
   });
 
   return multer({ storage: diskStorage, limits: { fileSize: maxBytes }, fileFilter });
@@ -215,8 +231,11 @@ export const createUploader = ({
  * before the module it imports has already branched on them. Rebuilding when
  * the driver changes also means adding Cloudinary keys takes effect on the next
  * boot without touching code.
+ *
+ * Pass `field` for one file, `field` + `multiple` for a list, or `fields`
+ * (multer's [{ name, maxCount }]) when a form has several file inputs.
  */
-export const createLazyUploader = ({ field, multiple = false, maxFiles = 8, ...config }) => {
+export const createLazyUploader = ({ field, fields, multiple = false, maxFiles = 8, ...config }) => {
   let handler = null;
   let builtForDriver = null;
 
@@ -225,7 +244,8 @@ export const createLazyUploader = ({ field, multiple = false, maxFiles = 8, ...c
 
     if (!handler || builtForDriver !== driver) {
       const uploader = createUploader(config);
-      handler = multiple ? uploader.array(field, maxFiles) : uploader.single(field);
+      if (fields) handler = uploader.fields(fields);
+      else handler = multiple ? uploader.array(field, maxFiles) : uploader.single(field);
       builtForDriver = driver;
     }
 

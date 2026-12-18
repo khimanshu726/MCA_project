@@ -38,7 +38,27 @@ const orderSchema = new mongoose.Schema(
     couponCode: { type: String, default: null },
     couponDiscount: { type: Number, default: 0 },
     customizationDetails: { type: String },
+    // A file the customer attached themselves at checkout.
     uploadedFileURL: { type: String },
+    // The artwork made in the design studio: one file per printed side of every
+    // design, labelled with the product it belongs to. There used to be room
+    // for a single file, so all but the last design never reached the shop.
+    designFiles: {
+      type: [
+        new mongoose.Schema(
+          {
+            url: { type: String, required: true },
+            productId: { type: String, default: "" },
+            productName: { type: String, default: "" },
+            side: { type: String, default: "" },
+            designNumber: { type: Number, default: 1 },
+            note: { type: String, default: "" },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
     paymentMethod: { type: String, required: true },
     paymentStatus: { type: String, default: "Pending" },
     orderStatus: { type: String, default: "New" },
@@ -53,6 +73,15 @@ const orderSchema = new mongoose.Schema(
     // domain) can never stop the shop from hearing about the order, and so a
     // retry of the customer email can never send the shop a duplicate alert.
     adminNotifiedAt: { type: Date, default: null },
+    // Whether this order's items are currently out of stock on its behalf.
+    // Absent on older orders (see services/orderLifecycle.js).
+    stockHeld: { type: Boolean },
+    // An online payment being returned to the customer. "processing" from the
+    // moment it is asked for until Razorpay confirms; "failed" needs a person.
+    refundStatus: { type: String, enum: ["", "processing", "refunded", "failed"], default: "" },
+    refundId: { type: String, default: "" },
+    refundError: { type: String, default: "" },
+    refundRequestedAt: { type: Date, default: null },
     archived: { type: Boolean, default: false },
     lineItems: { type: Array, default: [] },
     razorpayOrderId: { type: String },

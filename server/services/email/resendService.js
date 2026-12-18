@@ -13,6 +13,7 @@ import { orderShipped } from "./templates/orderShipped.js";
 import { orderDelivered } from "./templates/orderDelivered.js";
 import { welcomeEmail } from "./templates/welcomeEmail.js";
 import { adminNewOrder } from "./templates/adminNewOrder.js";
+import { adminOrderCancelled } from "./templates/adminOrderCancelled.js";
 import { enquiryReceived } from "./templates/enquiryReceived.js";
 import { passwordReset } from "./templates/passwordReset.js";
 import { emailVerification } from "./templates/emailVerification.js";
@@ -119,6 +120,11 @@ export const sendWelcomeEmail = (user) => {
 export const sendAdminOrderEmail = (order) => {
   const { subject, html, text } = adminNewOrder(order);
   return sendEmail({ to: ADMIN_TO, subject, html, text, template: "adminNewOrder" });
+};
+
+export const sendAdminOrderCancelledEmail = (order, options) => {
+  const { subject, html, text } = adminOrderCancelled(order, options);
+  return sendEmail({ to: ADMIN_TO, subject, html, text, template: "adminOrderCancelled" });
 };
 
 export const sendEnquiryNotification = (enquiry) => {
