@@ -78,7 +78,7 @@ describe("cart summary before a delivery choice", () => {
 
 describe("shop by occasion", () => {
   it("opens a listing of the right categories for each occasion", () => {
-    expect(occasionListing("shop-opening").categories).toEqual(["Banners", "Visiting Cards", "Labels & Packaging"]);
+    expect(occasionListing("shop-opening").categories).toEqual(["Banners", "Visiting Cards", "Business Stationery", "Labels & Packaging"]);
     expect(occasionListing("festivals").categories).toContain("Photo Gifts");
     expect(occasionListing("corporate").categories).toContain("Clothing & Merchandise");
     expect(occasionListing("nope")).toBeNull();

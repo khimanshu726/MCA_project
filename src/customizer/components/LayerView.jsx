@@ -105,6 +105,7 @@ function LayerView({ layer, scale }) {
   if (layer.type === "icon") {
     return (
       <svg
+        className="block"
         width="100%"
         height="100%"
         viewBox={`0 0 ${layer.viewBox} ${layer.viewBox}`}
@@ -131,7 +132,16 @@ function ShapeView({ layer, scale }) {
   };
 
   return (
-    <svg width="100%" height="100%" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+    // "block": an inline svg sits on the text baseline, which drew thin lines
+    // about 16px below where they print.
+    <svg
+      className="block"
+      width="100%"
+      height="100%"
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
       {layer.kind === "ellipse" && (
         <ellipse cx={w / 2} cy={h / 2} rx={Math.max(w / 2 - inset, 0)} ry={Math.max(h / 2 - inset, 0)} {...common} />
       )}

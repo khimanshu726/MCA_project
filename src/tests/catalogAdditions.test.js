@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { CATALOG_BATCHES, catalogAdditions, institutionAdditions } from "../catalogAdditions";
-import { categoryMenu, products } from "../data";
+import { CATALOG_BATCHES, catalogAdditions, institutionAdditions, stationeryAdditions } from "../catalogAdditions";
+import { categoryMenu, occasionListing, products } from "../data";
+import { CATEGORY_OPTIONS } from "../../admin-app/src/lib/catalogCategories";
+import { designsForTemplate } from "../customizer/designLibrary.js";
+import { getTemplateForProduct } from "../customizer/templates.js";
 import { validatePriceTiers } from "../utils/tierPricing";
 import { formatLeadTime } from "../utils/leadTime";
 
 const CATEGORIES = ["Visiting Cards", "Labels & Packaging", "Clothing & Merchandise"];
-const allAdditions = [...catalogAdditions, ...institutionAdditions];
+const allAdditions = [...catalogAdditions, ...institutionAdditions, ...stationeryAdditions];
 
 describe("catalogue additions", () => {
   it("gives each of the three categories at least 9 products, all in the header's categories", () => {
@@ -27,9 +30,24 @@ describe("catalogue additions", () => {
     expect(count).toBe(17);
   });
 
+  it("adds bill books and letterheads under their own Business Stationery category", () => {
+    expect(stationeryAdditions.map((p) => p.name)).toEqual(["Bill Books", "Business Letterheads"]);
+    expect(stationeryAdditions.every((p) => p.category === "Business Stationery")).toBe(true);
+    expect(categoryMenu.map((item) => item.category)).toContain("Business Stationery");
+    expect(CATEGORY_OPTIONS).toContain("Business Stationery");
+    // Shop owners also look under these two occasions on the homepage.
+    for (const id of ["shop-opening", "corporate"]) {
+      expect(occasionListing(id).categories).toContain("Business Stationery");
+    }
+    // Each opens the right canvas in the studio, with a design to start from.
+    const templates = stationeryAdditions.map((p) => getTemplateForProduct(p));
+    expect(templates.map((t) => t.id)).toEqual(["bill-book", "a4-document"]);
+    expect(templates.every((t) => designsForTemplate(t).length > 0)).toBe(true);
+  });
+
   it("runs every batch, each with its own id", () => {
-    expect(CATALOG_BATCHES.map((b) => b.products.length)).toEqual([24, 12]);
-    expect(new Set(CATALOG_BATCHES.map((b) => b.id)).size).toBe(2);
+    expect(CATALOG_BATCHES.map((b) => b.products.length)).toEqual([24, 12, 2]);
+    expect(new Set(CATALOG_BATCHES.map((b) => b.id)).size).toBe(3);
   });
 
   it("uses unique ids and names that don't clash with the existing catalogue", () => {

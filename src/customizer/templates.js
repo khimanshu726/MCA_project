@@ -264,6 +264,7 @@ function productTemplates() {
     "id-card": make("id-card", "ID Card (CR80)", 54, 86, { bleed: 2, safe: 3, sides: frontBack, mockup: "idcard" }),
     "certificate": make("certificate", "Certificate (A4 Landscape)", 297, 210, { safe: 10, mockup: "frame" }),
     "a4-document": make("a4-document", "A4 Sheet", 210, 297, { mockup: "paper" }),
+    "bill-book": make("bill-book", "Bill Book Page (A5)", 148, 210, { mockup: "paper" }),
     "envelope-dl": make("envelope-dl", "DL Envelope", 220, 110, { bleed: 0, safe: 8, mockup: "envelope" }),
     "admit-card": make("admit-card", "Admit Card (A6)", 148, 105, { mockup: "card" }),
     "a5-cover": make("a5-cover", "Cover (A5)", 148, 210, {
@@ -307,6 +308,7 @@ const NAME_RULES = [
   [/certificate/i, "certificate"],
   [/envelope/i, "envelope-dl"],
   [/admit card|hall ticket/i, "admit-card"],
+  [/bill book/i, "bill-book"],
   [/diary|notebook|register|service book/i, "a5-cover"],
   [/folder/i, "folder"],
   [/calendar/i, "calendar-page"],

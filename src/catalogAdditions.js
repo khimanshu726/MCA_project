@@ -605,8 +605,55 @@ export const institutionAdditions = [
   }),
 ];
 
+/**
+ * Business stationery (December 2026): what shops and offices reorder. Prices
+ * are per book and per sheet, and are starting suggestions like the rest.
+ * Images come from scripts/buildStationeryMockups.mjs.
+ */
+export const STATIONERY_BATCH_ID = "stationery-2026-12";
+
+export const stationeryAdditions = [
+  {
+    id: "bill-books",
+    name: "Bill Books",
+    category: "Business Stationery",
+    price: 120,
+    priceTiers: [
+      { minQty: 25, price: 105 },
+      { minQty: 50, price: 95 },
+    ],
+    minimumOrderQty: 10,
+    quantityStep: 5,
+    leadTime: "4-5",
+    description:
+      "Bill books with your shop's name, address, phone and GSTIN on every page. Each A5 book has 50 numbered bills with a second copy, so you tear off one for the customer and keep one. Need A4, three copies or another format, such as a challan or receipt? Message us for a price.",
+    materials: ["A5", "50 bills per book", "2 copies of each bill", "Numbered"],
+    audience: "Shops, traders and services",
+    images: image("bill-books"),
+  },
+  {
+    id: "business-letterheads",
+    name: "Business Letterheads",
+    category: "Business Stationery",
+    price: 4,
+    priceTiers: [
+      { minQty: 500, price: 3 },
+      { minQty: 2000, price: 2 },
+    ],
+    minimumOrderQty: 100,
+    quantityStep: 100,
+    leadTime: "3-4",
+    description:
+      "A4 letterheads with your logo, business name and contact details in full colour, for quotations, letters and bills. The paper also runs well through office printers.",
+    materials: ["A4", "90 gsm", "Full colour", "Printer-friendly"],
+    audience: "Shops, offices and professionals",
+    images: image("business-letterheads"),
+  },
+];
+
 /** Every catalogue batch, each added once (see ensureCatalogBatches). */
 export const CATALOG_BATCHES = [
   { id: CATALOG_BATCH_ID, products: catalogAdditions },
   { id: INSTITUTIONS_BATCH_ID, products: institutionAdditions },
+  { id: STATIONERY_BATCH_ID, products: stationeryAdditions },
 ];

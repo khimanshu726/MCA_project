@@ -130,8 +130,8 @@ export const occasions = [
     title: "New Shop Opening",
     titleHi: "दुकान उद्घाटन",
     to: "/products?occasion=shop-opening",
-    categories: ["Banners", "Visiting Cards", "Labels & Packaging"],
-    description: "Banners, visiting cards, carry bags, stickers and packaging for opening day.",
+    categories: ["Banners", "Visiting Cards", "Business Stationery", "Labels & Packaging"],
+    description: "Banners, visiting cards, bill books, carry bags, stickers and packaging for opening day.",
   },
   {
     id: "festivals",
@@ -146,8 +146,8 @@ export const occasions = [
     title: "Corporate",
     titleHi: "कॉर्पोरेट",
     to: "/products?occasion=corporate",
-    categories: ["Visiting Cards", "Clothing & Merchandise", "Labels & Packaging"],
-    description: "Visiting cards, staff T-shirts, caps, bottles, pens and branded packaging.",
+    categories: ["Visiting Cards", "Business Stationery", "Clothing & Merchandise", "Labels & Packaging"],
+    description: "Visiting cards, letterheads, staff T-shirts, caps, bottles, pens and branded packaging.",
   },
 ];
 
@@ -165,6 +165,11 @@ export const categoryMenu = [
     label: "Visiting Cards",
     category: "Visiting Cards",
     description: "Premium business cards with matte, foil, and soft-touch finishes.",
+  },
+  {
+    label: "Business Stationery",
+    category: "Business Stationery",
+    description: "Bill books and letterheads with your business name, address and GSTIN.",
   },
   {
     label: "Banners",

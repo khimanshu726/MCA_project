@@ -4,6 +4,7 @@ import { getTemplateForProduct, isCustomizableProduct } from "../customizer/temp
 import StudioStatusBar from "../customizer/components/studio/StudioStatusBar.jsx";
 import StudioBuyBar from "../customizer/components/studio/StudioBuyBar.jsx";
 import ProductMockup from "../customizer/components/studio/ProductMockup.jsx";
+import LayerView from "../customizer/components/LayerView.jsx";
 
 const product = (name, category, extra = {}) => ({
   id: name.toLowerCase().replace(/\W+/g, "-"),
@@ -113,5 +114,14 @@ describe("preview on the product", () => {
       expect(container.querySelector("svg image")).not.toBeNull();
       unmount();
     }
+  });
+});
+
+describe("thin lines in a design", () => {
+  it("draws shapes as blocks, so a line shows where it prints", () => {
+    const line = { id: "l1", type: "shape", kind: "rect", width: 100, height: 0.4, x: 50, y: 50, fill: "#000" };
+    const { container } = render(<LayerView layer={line} scale={3} />);
+    // Inline, the svg would sit on the text baseline, about 16px too low.
+    expect(container.querySelector("svg")).toHaveClass("block");
   });
 });

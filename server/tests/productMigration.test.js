@@ -9,7 +9,7 @@ import {
   migrateLegacyProducts,
 } from "../services/productMigration.js";
 import { Counter } from "../models/Counter.js";
-import { catalogAdditions, institutionAdditions } from "../../src/catalogAdditions.js";
+import { catalogAdditions, institutionAdditions, stationeryAdditions } from "../../src/catalogAdditions.js";
 import { isProductOutOfStock } from "../../src/utils/productAvailability.js";
 
 /**
@@ -233,7 +233,9 @@ describe("product seeding", () => {
     expect(await Product.findOne({ id: "classic-card" }).lean()).toBeNull();
     const institutional = await Product.find({ category: "Institutional Supplies" }).lean();
     expect(institutional.length).toBeGreaterThanOrEqual(5);
-    expect(await Product.countDocuments()).toBe(1 + institutional.length + catalogAdditions.length);
+    expect(await Product.countDocuments()).toBe(
+      1 + institutional.length + catalogAdditions.length + stationeryAdditions.length,
+    );
   });
 });
 
@@ -253,12 +255,18 @@ describe("the catalogue batch (Nov 2026)", () => {
 
     const result = await ensureProductsSeeded();
 
-    // 24 for cards, packaging and merch, plus 12 institutional supplies.
-    expect(result.catalogAdded).toBe(36);
+    // 24 for cards, packaging and merch, plus 12 institutional supplies
+    // and 2 for business stationery.
+    expect(result.catalogAdded).toBe(38);
     const added = await Product.find({
-      id: { $in: [...catalogAdditions, ...institutionAdditions].map((p) => p.id) },
+      id: { $in: [...catalogAdditions, ...institutionAdditions, ...stationeryAdditions].map((p) => p.id) },
     }).lean();
-    expect(added).toHaveLength(36);
+    expect(added).toHaveLength(38);
+    expect(added.find((p) => p.id === "bill-books")).toMatchObject({
+      category: "Business Stationery",
+      minimumOrderQty: 10,
+      quantityStep: 5,
+    });
     const omr = added.find((p) => p.id === "omr-answer-sheets");
     expect(omr).toMatchObject({ category: "Institutional Supplies", minimumOrderQty: 500, quantityStep: 500 });
     for (const product of added) {
