@@ -338,6 +338,41 @@ export const ensureCatalogBatch = async ({ batchId = CATALOG_BATCH_ID, products 
   return { catalogAdded };
 };
 
+/**
+ * Better pictures for products the owner added in the admin, on request.
+ * `was` is part of the old first picture's address.
+ */
+export const PICTURE_UPDATES = [
+  {
+    id: "register-pictures-2026-12",
+    productId: "530c5d49-7f94-4079-9740-7e66544105ed",
+    was: "_notebook_",
+    images: ["/images/catalog/office-register.jpg", "/images/catalog/office-register-inside.jpg"],
+  },
+];
+
+/**
+ * Swaps those pictures once. A Counter row marks each as done, and a product
+ * whose pictures the owner has since changed is left alone, so this never
+ * undoes an edit made in the admin.
+ */
+export const applyPictureUpdates = async (updates = PICTURE_UPDATES) => {
+  let picturesUpdated = 0;
+  for (const update of updates) {
+    const marker = `picture-update:${update.id}`;
+    if (await Counter.exists({ _id: marker })) continue;
+
+    const product = await Product.findOne({ id: update.productId });
+    if (product?.images?.[0]?.includes(update.was)) {
+      await Product.updateOne({ id: product.id }, { $set: { images: update.images } });
+      picturesUpdated += 1;
+      console.log(`[seed:pictures] new pictures for ${product.name}`);
+    }
+    await Counter.updateOne({ _id: marker }, { $set: { seq: 1 } }, { upsert: true });
+  }
+  return { picturesUpdated };
+};
+
 /** Runs every catalogue batch (each one once), adding up what was added. */
 export const ensureCatalogBatches = async (batches = CATALOG_BATCHES) => {
   let catalogAdded = 0;
@@ -357,7 +392,8 @@ export const ensureProductsSeeded = async () => {
       const options = await backfillInstitutionalOptions();
       const repair = await repairUnsellableSeedStock();
       const batch = await ensureCatalogBatches();
-      return { seeded: false, ...added, ...options, ...repair, ...batch };
+      const pictures = await applyPictureUpdates();
+      return { seeded: false, ...added, ...options, ...repair, ...batch, ...pictures };
     } catch (error) {
       // Never fatal. startServer() exits the process if this rejects, and
       // taking the whole storefront down over a stock-tidying task would be a
