@@ -10,6 +10,8 @@ const otpSchema = new mongoose.Schema(
     email: { type: String, unique: true, sparse: true },
     codeHash: { type: String, required: true },
     expiresAt: { type: Date, required: true },
+    // Wrong guesses at the current code (see otpStore.verifyOtp).
+    attempts: { type: Number, default: 0 },
     requestHistory: { type: [Number], default: [] },
   },
   { timestamps: true }

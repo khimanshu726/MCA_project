@@ -17,7 +17,7 @@ import {
 import { registerAuthHandlers } from "../auth/authBridge";
 import { broadcastSessionEnded, broadcastSignedIn, subscribeToSessionEvents } from "../auth/sessionChannel";
 import { clearBuyNowSession } from "../utils/buyNowSession";
-import { clearPendingDesign } from "../customizer/pendingDesign";
+import { clearCheckoutDesigns } from "../customizer/checkoutDesigns";
 import {
   IDLE_TIMEOUT_MS,
   SESSION_ENDED,
@@ -57,7 +57,7 @@ function UserAuthProvider({ children }) {
     queryClient.removeQueries({ queryKey: ["customer"] });
 
     clearBuyNowSession();
-    clearPendingDesign();
+    void clearCheckoutDesigns();
   }, [queryClient]);
 
   const endSession = useCallback(

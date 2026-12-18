@@ -113,7 +113,7 @@ describe("POST /api/admin/products/images", () => {
 
     expect(res.statusCode).toBe(201);
     expect(res.body.images).toHaveLength(1);
-    expect(res.body.images[0]).toMatch(/^\/uploads\/product-\d+-photo\.png$/);
+    expect(res.body.images[0]).toMatch(/^\/uploads\/product-\d+-[0-9a-f]{6}-photo\.png$/);
   });
 
   it("accepts several images in one request and preserves their order", async () => {

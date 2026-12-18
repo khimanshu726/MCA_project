@@ -8,8 +8,18 @@ import {
   resolveAdminPasswordHash,
 } from "../config.js";
 import { normalizeEmail, normalizeMobile } from "../utils/authHelpers.js";
+import { escapeRegExp } from "../utils/escapeRegExp.js";
 import { sendWelcomeEmail } from "./email/resendService.js";
 import { User } from "../models/User.js";
+
+/**
+ * Matches exactly this email address, whatever its capitals.
+ *
+ * Escaping is what makes it "exactly": the address used to go into the pattern
+ * as typed, and "|" is a legal character in an email. "|x@attacker.test" then
+ * meant "anything, or x@attacker.test", which matched the admin account.
+ */
+const emailFilter = (normalizedEmail) => ({ $regex: `^${escapeRegExp(normalizedEmail)}$`, $options: "i" });
 
 export const listUsers = async () => {
   const users = await User.find({}).sort({ createdAt: -1 });
@@ -23,14 +33,16 @@ export const findUserById = async (id) => {
 
 export const findUserByFirebaseUid = async (firebaseUid) => {
   if (!firebaseUid) return null;
-  const user = await User.findOne({ firebaseUid });
+  // Oldest first: some customers have more than one record from before first
+  // sign-ins were queued, and every request must settle on the same one.
+  const user = await User.findOne({ firebaseUid }).sort({ createdAt: 1 });
   return user ? user.toObject() : null;
 };
 
 export const findUserByEmail = async (email) => {
   const normalizedEmail = normalizeEmail(email);
   if (!normalizedEmail) return null;
-  const user = await User.findOne({ email: new RegExp(`^${normalizedEmail}$`, "i") });
+  const user = await User.findOne({ email: emailFilter(normalizedEmail) });
   return user ? user.toObject() : null;
 };
 
@@ -46,7 +58,7 @@ export const findUserByEmail = async (email) => {
 export const findAdminByEmail = async (email) => {
   const normalizedEmail = normalizeEmail(email);
   if (!normalizedEmail) return null;
-  const user = await User.findOne({ email: new RegExp(`^${normalizedEmail}$`, "i"), role: "admin" });
+  const user = await User.findOne({ email: emailFilter(normalizedEmail), role: "admin" });
   return user ? user.toObject() : null;
 };
 
@@ -78,7 +90,7 @@ export const hasDuplicateUser = async ({ email, mobile }, ignoreUserId = "") => 
   const query = { $or: [] };
 
   if (normalizedEmail) {
-    query.$or.push({ email: new RegExp(`^${normalizedEmail}$`, "i") });
+    query.$or.push({ email: emailFilter(normalizedEmail) });
   }
 
   if (normalizedMobile) {
@@ -238,9 +250,41 @@ const mapFirebaseProvider = (providerId = "") => {
   return "firebase";
 };
 
+// A new customer's first page sends several requests at once. Left to run side
+// by side, each finds no customer and creates one, and their cart or order can
+// land on a record they never see again. So first sign-ins queue per account.
+const firstSignIns = new Map();
+
+const inTurn = async (key, work) => {
+  const turn = (firstSignIns.get(key) || Promise.resolve()).then(work, work);
+  firstSignIns.set(key, turn);
+
+  try {
+    return await turn;
+  } finally {
+    if (firstSignIns.get(key) === turn) {
+      firstSignIns.delete(key);
+    }
+  }
+};
+
 export const upsertCustomerFromFirebaseClaims = async (decodedToken) => {
   const firebaseUid = decodedToken.uid || "";
+
+  if (!firebaseUid || (await findUserByFirebaseUid(firebaseUid))) {
+    return upsertCustomer(decodedToken);
+  }
+
+  return inTurn(firebaseUid, () => upsertCustomer(decodedToken));
+};
+
+const upsertCustomer = async (decodedToken) => {
+  const firebaseUid = decodedToken.uid || "";
   const email = normalizeEmail(decodedToken.email || "");
+  // Anyone can open an account in someone else's name; only the owner of the
+  // address can verify it. So an unverified email never finds an existing
+  // customer: that would hand over their orders and addresses.
+  const emailIsProven = decodedToken.email_verified === true;
   const mobile = normalizeMobile(decodedToken.phone_number || "");
   const profileImage = decodedToken.picture || "";
   const provider = mapFirebaseProvider(decodedToken.firebase?.sign_in_provider || decodedToken.sign_in_provider || "");
@@ -248,22 +292,22 @@ export const upsertCustomerFromFirebaseClaims = async (decodedToken) => {
 
   let existingUser = await findUserByFirebaseUid(firebaseUid);
 
-  if (!existingUser && (email || mobile)) {
-    const query = {
-      role: "customer",
-      $or: [],
-    };
+  if (!existingUser) {
+    const proofs = [];
 
-    if (email) {
-      query.$or.push({ email: new RegExp(`^${email}$`, "i") });
+    if (email && emailIsProven) {
+      proofs.push({ email: emailFilter(email) });
     }
 
     if (mobile) {
-      query.$or.push({ mobile });
+      // Only a record no sign-in owns yet. Numbers stored before normalizeMobile
+      // was fixed are missing digits, so a match on one that already belongs to
+      // another sign-in could be a different person.
+      proofs.push({ mobile, firebaseUid: { $in: ["", null] } });
     }
 
-    if (query.$or.length > 0) {
-      const matchedUser = await User.findOne(query);
+    if (proofs.length > 0) {
+      const matchedUser = await User.findOne({ role: "customer", $or: proofs });
       existingUser = matchedUser ? matchedUser.toObject() : null;
     }
   }

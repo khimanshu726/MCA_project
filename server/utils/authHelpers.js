@@ -4,8 +4,27 @@ import { appConfig } from "../config.js";
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const mobilePattern = /^\d{10}$/;
 
-export const normalizeEmail = (value = "") => value.trim().toLowerCase();
-export const normalizeMobile = (value = "") => value.replace(/\D/g, "").slice(0, 10);
+export const normalizeEmail = (value) => String(value ?? "").trim().toLowerCase();
+
+/**
+ * The 10-digit form of an Indian mobile number, however it was written
+ * ("+91 98765 43210", "09876543210", "9876543210").
+ *
+ * This used to keep the FIRST ten digits, so the "+919876543210" Firebase
+ * sends became "9198765432": the last two digits were lost, and everyone whose
+ * number shares the first eight looked like the same customer. A number that
+ * isn't Indian is kept whole (with its "+"), so it can never be mistaken for
+ * one, and it fails the 10-digit checks.
+ */
+export const normalizeMobile = (value) => {
+  const text = String(value ?? "").trim();
+  const digits = text.replace(/\D/g, "");
+
+  if (text.startsWith("+") && !digits.startsWith("91")) return `+${digits}`;
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
+  return digits;
+};
 
 export const detectLoginType = (identifier = "") => {
   const trimmedValue = identifier.trim();
@@ -67,26 +86,6 @@ export const validateEmailRegistrationPayload = ({ identifier, password }) => {
   }
 
   return errors;
-};
-
-export const validateCustomerRegistrationPayload = ({ identifier, password }) => {
-  const errors = {};
-  const loginType = detectLoginType(identifier);
-
-  if (loginType === "unknown") {
-    errors.identifier = "Enter a valid email address or 10-digit mobile number.";
-  }
-
-  if (!password?.trim()) {
-    errors.password = "Password is required.";
-  } else if (password.trim().length < 8) {
-    errors.password = "Password must be at least 8 characters.";
-  }
-
-  return {
-    errors,
-    loginType,
-  };
 };
 
 export const validateLoginPayload = ({ identifier, password }) => {

@@ -6,7 +6,6 @@ import {
   mapUserForClient,
   normalizeEmail,
   normalizeMobile,
-  validateCustomerRegistrationPayload,
   validateEmailRegistrationPayload,
   validateLoginPayload,
   validateOtpPayload,
@@ -14,7 +13,6 @@ import {
 import {
   createUserRecord,
   findAdminByEmail,
-  findUserByEmail,
   findUserById,
   findUserByMobile,
   hasDuplicateUser,
@@ -51,18 +49,6 @@ const GENERIC_ADMIN_OTP_MESSAGE =
   "If an admin account exists for that email, a sign-in code has been sent. Check your spam folder too.";
 
 const hasValidationErrors = (errors) => Object.values(errors).some(Boolean);
-
-const resolveUserByLoginType = async (identifier, loginType) => {
-  if (loginType === "email") {
-    return findUserByEmail(identifier);
-  }
-
-  if (loginType === "mobile") {
-    return findUserByMobile(identifier);
-  }
-
-  return null;
-};
 
 export const registerUser = async (req, res) => {
   const { identifier = "", password = "" } = req.body;
@@ -135,76 +121,6 @@ export const loginUser = async (req, res) => {
   });
 };
 
-export const registerCustomer = async (req, res) => {
-  const { identifier = "", password = "" } = req.body;
-  const { errors, loginType } = validateCustomerRegistrationPayload({ identifier, password });
-
-  if (hasValidationErrors(errors)) {
-    return res.status(400).json({ message: "Please correct the registration fields.", errors });
-  }
-
-  const email = loginType === "email" ? normalizeEmail(identifier) : "";
-  const mobile = loginType === "mobile" ? normalizeMobile(identifier) : "";
-
-  if (await hasDuplicateUser({ email, mobile })) {
-    return res.status(409).json({
-      message: `An account already exists with that ${loginType === "email" ? "email address" : "mobile number"}.`,
-    });
-  }
-
-  const passwordHash = await bcrypt.hash(password.trim(), 10);
-  const user = await createUserRecord({
-    email,
-    mobile,
-    password: passwordHash,
-    provider: loginType,
-    role: "customer",
-  });
-
-  const token = issueAuthToken(user);
-
-  return res.status(201).json({
-    token,
-    user: mapUserForClient(user),
-  });
-};
-
-export const loginCustomer = async (req, res) => {
-  const { identifier = "", password = "" } = req.body;
-  const { errors, loginType } = validateLoginPayload({ identifier, password });
-
-  if ((loginType === "email" || loginType === "mobile") && !password?.trim()) {
-    errors.password = "Password is required for login.";
-  }
-
-  if (hasValidationErrors(errors)) {
-    return res.status(400).json({ message: "Please correct the login fields.", errors, loginType });
-  }
-
-  if (loginType === "unknown") {
-    return res.status(400).json({ message: "Use a valid email address or 10-digit mobile number." });
-  }
-
-  const user = await resolveUserByLoginType(identifier, loginType);
-
-  if (!user || user.role !== "customer" || !user.password) {
-    return res.status(401).json({ message: "Invalid credentials." });
-  }
-
-  const passwordMatches = await bcrypt.compare(password.trim(), user.password);
-
-  if (!passwordMatches) {
-    return res.status(401).json({ message: "Invalid credentials." });
-  }
-
-  const token = issueAuthToken(user);
-
-  return res.json({
-    token,
-    user: mapUserForClient(user),
-  });
-};
-
 export const sendOtp = async (req, res) => {
   console.log("[AUTH] OTP request received", { mobile: req.body.mobile });
   const errors = validateOtpPayload({ mobile: req.body.mobile });
@@ -216,7 +132,6 @@ export const sendOtp = async (req, res) => {
   try {
     const mobile = normalizeMobile(req.body.mobile);
     const otp = String(crypto.randomInt(100000, 999999));
-    console.log("[AUTH] Generated OTP", { mobile, otp });
     const otpResult = await saveOtpForMobile(mobile, otp);
 
     if (!otpResult.ok) {
@@ -292,13 +207,15 @@ export const sendAdminEmailOtp = async (req, res) => {
   }
 
   const code = String(crypto.randomInt(100000, 999999));
-  const otpResult = await saveOtpForEmail(email, code);
+  // Everything from here uses the address on the admin account, never the one
+  // typed into the form, so the code can only ever reach the admin's inbox.
+  const otpResult = await saveOtpForEmail(admin.email, code);
 
   if (!otpResult.ok) {
     return res.status(429).json({ message: otpResult.message });
   }
 
-  await sendLoginOtpEmail(email, code);
+  await sendLoginOtpEmail(admin.email, code);
 
   // In production the reply is exactly the generic message — byte-identical to
   // the unknown-email branch above, so it reveals nothing. The code + expiry are
@@ -323,13 +240,8 @@ export const verifyAdminEmailOtp = async (req, res) => {
     return res.status(400).json({ message: "Enter your email and the 6-digit code." });
   }
 
-  const otpIsValid = await verifyOtpForEmail(email, otp);
-  if (!otpIsValid) {
-    return res.status(401).json({ message: "Invalid or expired code." });
-  }
-
   const admin = await findAdminByEmail(email);
-  if (!admin) {
+  if (!admin || !(await verifyOtpForEmail(admin.email, otp))) {
     return res.status(401).json({ message: "Invalid or expired code." });
   }
 

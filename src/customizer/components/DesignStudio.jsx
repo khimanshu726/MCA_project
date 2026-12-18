@@ -22,7 +22,7 @@ import { createImageLayer, createTextLayer, nextLayerId } from "../state/editorR
 import { measureTextLayerHeight } from "../engine/textMetrics.js";
 import { exportDesign } from "../engine/exportDesign.js";
 import { validateDesignForPrint } from "../engine/validation.js";
-import { storePendingDesign } from "../pendingDesign.js";
+import { listCheckoutDesigns, removeCheckoutDesigns, saveCheckoutDesign } from "../checkoutDesigns.js";
 import { storeBuyNowSession } from "../../utils/buyNowSession.js";
 import { readImageFiles, ACCEPTED_TYPES } from "./UploadDropzone.jsx";
 import { uploadDesignAssetRemote } from "../../api/designsApi.js";
@@ -30,6 +30,12 @@ import { useDesigns } from "../../hooks/useDesigns.js";
 import { useCart } from "../../hooks/useCart.js";
 import { useToast } from "../../hooks/useToast.js";
 import { productPath } from "../../utils/productPath";
+
+// A side nobody touched isn't printed, so it isn't sent to the shop.
+const isBlankSide = (side) =>
+  side.layers.every((layer) => layer.hidden) &&
+  side.background?.type !== "gradient" &&
+  ["", "#fff", "#ffffff"].includes((side.background?.value || "").toLowerCase());
 
 // Signed-in customers' designs save to My Designs this long after they stop
 // editing, so a design is never only in one browser.
@@ -96,6 +102,9 @@ function DesignStudio({
   // of the browser's own confirm box.
   const [pendingConfirm, setPendingConfirm] = useState(null);
   const replaceInputRef = useRef(null);
+  // Tells this design apart from another one for the same product until it has
+  // an id of its own in My Designs.
+  const sessionKeyRef = useRef(nextLayerId());
 
   const { draftSavedAt } = useAutosave({ productId: product.id, design, isDirty });
 
@@ -297,31 +306,60 @@ function DesignStudio({
    * to a print file, hand it to checkout, save the design — is identical
    * whether the customer is adding to the cart or buying now. Only the last
    * step differs, so only the last step branches.
+   *
+   * `otherDesigns` is the customer's answer when the cart already holds a
+   * different design for this product: "keep" both, or "replace" it.
    */
   const runCheckoutHandoff = useCallback(
-    async (mode) => {
+    async (mode, { otherDesigns } = {}) => {
       setValidationResult(null);
       setIsExporting(true);
 
       try {
-        const { printFiles } = await exportDesign(design, template);
-        const optionsSummary = optionsSummaryText(design, template, product);
-        const stored = storePendingDesign({
-          productId: product.id,
-          productName: product.name,
-          printFiles,
-          optionsSummary,
-        });
+        const isBuyNow = mode === "buynow";
+        const alreadyInCart = items.some((item) => item.productId === product.id && !item.savedForLater);
+        const inCart = isBuyNow ? [] : await listCheckoutDesigns({ scope: "cart", productId: product.id });
+        const others = inCart.filter((entry) => ![serverDesignId, sessionKeyRef.current].includes(entry.key));
 
-        if (!stored) {
-          pushToast({
-            type: "error",
-            message: "The print file is too large to hand to checkout — reduce the design size and try again.",
+        if (alreadyInCart && others.length > 0 && !otherDesigns) {
+          const answer = (choice) => () => handoffRef.current(mode, { otherDesigns: choice });
+          setPendingConfirm({
+            title: `Your cart already has a design for ${product.name}`,
+            body: `Keep both to print ${quantity} of this design as well, or use only this one.`,
+            cancelLabel: "Cancel",
+            alternativeLabel: "Use only this one",
+            onAlternative: answer("replace"),
+            confirmLabel: "Keep both",
+            onConfirm: answer("keep"),
           });
           return;
         }
 
-        await persistDesign({ silent: true });
+        const { printFiles } = await exportDesign(design, template);
+        const printed = printFiles.filter((file) => !isBlankSide(design.sides[file.sideId]));
+        const optionsSummary = optionsSummaryText(design, template, product);
+        const savedDesign = await persistDesign({ silent: true });
+        const designKey = isBuyNow
+          ? `${sessionKeyRef.current}-${Date.now()}`
+          : savedDesign?.id || serverDesignId || sessionKeyRef.current;
+
+        const problem = await saveCheckoutDesign({
+          scope: isBuyNow ? "buynow" : "cart",
+          key: designKey,
+          productId: product.id,
+          productName: product.name,
+          quantity,
+          optionsSummary,
+          printFiles: (printed.length > 0 ? printed : printFiles.slice(0, 1)).map((file) => ({
+            ...file,
+            label: template.sides.find((side) => side.id === file.sideId)?.label,
+          })),
+        });
+
+        if (problem) {
+          pushToast({ type: "error", message: `This design can't be printed as it is. ${problem}` });
+          return;
+        }
 
         // Mark clean BEFORE clearing the draft: useAutosave flushes dirty
         // state on unmount, which would otherwise re-persist the draft the
@@ -329,14 +367,13 @@ function DesignStudio({
         actions.markSaved();
         clearDraft(product.id);
 
-        if (mode === "buynow") {
-          // Straight to checkout without touching the cart. The artwork rides
-          // along in the pending-design slot that CheckoutReviewPage already
-          // reads, so the customization survives the handoff unchanged.
+        if (isBuyNow) {
+          // Straight to checkout without touching the cart. The session names
+          // its design, so checkout sends that one and none of the cart's.
           const session = storeBuyNowSession({
             productId: product.id,
             quantity,
-            customization: { optionsSummary, productName: product.name },
+            customization: { optionsSummary, productName: product.name, designKey },
             unitPriceAtStart: product.price,
           });
 
@@ -351,12 +388,16 @@ function DesignStudio({
           return;
         }
 
-        // Set, don't stack: the studio quantity IS the print run, so re-adding
-        // a design must land on 250 rather than silently doubling it. addItem
-        // merges server-side, hence the explicit set when the line exists.
-        const alreadyInCart = items.some((item) => item.productId === product.id && !item.savedForLater);
+        // The cart line is the total print run of this product's designs. Set,
+        // don't stack: re-adding a design at 250 must land on 250 rather than
+        // silently doubling it; only a second design adds to the total.
+        const keepsOthers = alreadyInCart && otherDesigns === "keep";
+        if (!keepsOthers) {
+          await removeCheckoutDesigns(others.map((entry) => entry.id));
+        }
         if (alreadyInCart) {
-          await updateQuantity(product.id, quantity);
+          const othersTotal = keepsOthers ? others.reduce((sum, entry) => sum + entry.quantity, 0) : 0;
+          await updateQuantity(product.id, othersTotal + quantity);
         } else {
           await addToCart(product, quantity);
         }
@@ -375,6 +416,7 @@ function DesignStudio({
       product,
       quantity,
       items,
+      serverDesignId,
       isAuthenticated,
       updateQuantity,
       addToCart,
@@ -384,6 +426,11 @@ function DesignStudio({
       navigate,
     ],
   );
+
+  // The answer to "keep both?" arrives on a later render, so it must run that
+  // render's version of the handoff.
+  const handoffRef = useRef(runCheckoutHandoff);
+  handoffRef.current = runCheckoutHandoff;
 
   // Both entry points run the same print-validation gate; the chosen mode is
   // held so "continue anyway" resumes the action the customer actually asked
@@ -739,8 +786,21 @@ function DesignStudio({
               onClick={() => setPendingConfirm(null)}
               className="rounded-lg bg-ink-100 px-4 py-2 text-xs font-semibold text-ink-800 transition-colors hover:bg-ink-200"
             >
-              Stay here
+              {pendingConfirm?.cancelLabel || "Stay here"}
             </button>
+            {pendingConfirm?.alternativeLabel ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const choose = pendingConfirm.onAlternative;
+                  setPendingConfirm(null);
+                  choose();
+                }}
+                className="rounded-lg bg-ink-100 px-4 py-2 text-xs font-semibold text-ink-800 transition-colors hover:bg-ink-200"
+              >
+                {pendingConfirm.alternativeLabel}
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => {

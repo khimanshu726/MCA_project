@@ -1,13 +1,22 @@
 import { Cart } from "../models/Cart.js";
 
 export const getOrCreateCart = async (customerId) => {
-  let cart = await Cart.findOne({ customerId });
+  const cart = await Cart.findOne({ customerId });
 
-  if (!cart) {
-    cart = await Cart.create({ customerId, items: [] });
+  if (cart) {
+    return cart;
   }
 
-  return cart;
+  try {
+    return await Cart.create({ customerId, items: [] });
+  } catch (error) {
+    // Another request from the same customer created it a moment earlier.
+    if (error?.code === 11000) {
+      return Cart.findOne({ customerId });
+    }
+
+    throw error;
+  }
 };
 
 export const addItem = async (customerId, { productId, quantity, priceAtAdd }) => {

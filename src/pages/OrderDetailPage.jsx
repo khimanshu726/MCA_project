@@ -19,6 +19,11 @@ import Seo from "../components/Seo";
 const SUPPORT_EMAIL = BUSINESS.email;
 const CANCELLABLE_STATUSES = ["Placed", "Confirmed"];
 const RETURNABLE_STATUSES = ["Delivered"];
+const REFUND_NOTES = {
+  processing: "Your refund has started. Banks usually take 5 to 7 working days to show it.",
+  refunded: "Refunded to the account or card you paid with. Banks usually take 5 to 7 working days to show it.",
+  failed: "We're arranging your refund and will contact you if we need anything.",
+};
 
 function OrderDetailPage() {
   const { orderId } = useParams();
@@ -78,8 +83,12 @@ function OrderDetailPage() {
   const handleConfirmAction = async () => {
     try {
       if (confirmAction === "cancel") {
-        await cancelOrder();
-        pushToast({ type: "success", message: "Order cancelled." });
+        const { order: cancelled } = await cancelOrder();
+        const isRefunding = ["processing", "refunded"].includes(cancelled?.refundStatus);
+        pushToast({
+          type: "success",
+          message: isRefunding ? "Order cancelled. Your refund is on its way." : "Order cancelled.",
+        });
       } else if (confirmAction === "return") {
         await returnOrder();
         pushToast({ type: "success", message: "Return requested." });
@@ -187,6 +196,11 @@ function OrderDetailPage() {
                 <span className="text-sm text-ink-500">Payment</span>
                 <Badge tone={order.paymentStatus === "Paid" ? "success" : "neutral"}>{order.paymentStatus}</Badge>
               </div>
+              {REFUND_NOTES[order.refundStatus] ? (
+                <p className="mt-2 text-xs leading-relaxed text-ink-500" role="status">
+                  {REFUND_NOTES[order.refundStatus]}
+                </p>
+              ) : null}
               <div className="mt-3 flex items-center justify-between border-t border-ink-100 pt-3">
                 <span className="font-display text-lg text-ink-900">Total</span>
                 <span className="font-display text-xl text-ink-900">{currencyFormatter.format(order.price || 0)}</span>
@@ -236,7 +250,9 @@ function OrderDetailPage() {
         }
       >
         {confirmAction === "cancel"
-          ? "This will cancel your order and restore the items to stock. This can't be undone."
+          ? order.paymentStatus === "Paid"
+            ? `This will cancel your order and refund ${currencyFormatter.format(order.price || 0)} to the account or card you paid with. This can't be undone.`
+            : "This will cancel your order. This can't be undone."
           : "We'll start the return process for this delivered order."}
       </Dialog>
     </main>

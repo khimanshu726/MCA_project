@@ -2,20 +2,24 @@ import crypto from "node:crypto";
 import cloudinary from "../config/cloudinary.js";
 import razorpayInstance from "../config/razorpay.js";
 import { CustomerPhoto } from "../models/CustomerPhoto.js";
+import { uploadedFilesOf } from "../config/uploadStorage.js";
+import { createOrderRecord, getOrderById, listOrders, setOrderFields } from "../services/orderStore.js";
 import {
-  createOrderRecord,
-  deleteOrderRecord,
-  getOrderById,
-  listOrders,
-  updateOrderRecord,
-  bulkUpdateOrderRecords,
-  bulkDeleteOrderRecords,
-} from "../services/orderStore.js";
-import { decrementStockAtomic, getProductsByIds, restoreStock } from "../services/productStore.js";
+  changeOrderStatus,
+  deleteOrderAndReleaseStock,
+  reserveLineItems,
+  returnLineItems,
+} from "../services/orderLifecycle.js";
+import { getProductsByIds } from "../services/productStore.js";
 import { computeCartPricing } from "../services/pricingService.js";
 import { getUnitPrice } from "../../src/utils/tierPricing.js";
-import { findCouponByCode, incrementCouponUsage, validateCoupon } from "../services/couponStore.js";
-import { notifyOrderConfirmed, sendShipmentEmail, sendDeliveryEmail } from "../services/email/resendService.js";
+import { claimCouponUse, findCouponByCode, releaseCouponUse, validateCoupon } from "../services/couponStore.js";
+import {
+  notifyOrderConfirmed,
+  sendAdminOrderCancelledEmail,
+  sendDeliveryEmail,
+  sendShipmentEmail,
+} from "../services/email/resendService.js";
 import { COURIER_IDS } from "../../src/utils/couriers.js";
 import {
   allowedNotificationStatuses,
@@ -29,7 +33,7 @@ import {
   unconfirmedOrderStatuses,
   validateOrderPayload,
 } from "../utils/orderHelpers.js";
-import { recordPaymentCaptured, verifyPaymentSignature } from "../services/paymentService.js";
+import { recordPaymentCaptured, refundOrder, verifyPaymentSignature } from "../services/paymentService.js";
 
 const extractPublicIdFromUrl = (url) => {
   if (!url || !url.includes("/upload/")) return null;
@@ -53,6 +57,34 @@ const deleteUploadedFile = async (fileUrl) => {
   }
 };
 
+/** Throws away what was uploaded with an order that isn't going to exist. */
+const discardUploads = (req) => Promise.all(uploadedFilesOf(req).map((file) => deleteUploadedFile(file.path)));
+
+const shortText = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
+/**
+ * The studio artwork of an order. `designFilesMeta` is a JSON list describing
+ * the uploaded files in the same order: { productId, side, designNumber, note }.
+ * The labels only tell the shop which file is which, so a missing or wrong one
+ * never costs the customer their artwork: the file is kept without it.
+ */
+const buildDesignFiles = (req, lineItems) => {
+  const files = req.files?.designFiles || [];
+  const labels = parseLineItems(req.body.designFilesMeta);
+  return files.map((file, index) => {
+    const label = labels[index] || {};
+    const item = lineItems.find((line) => line.productId === label.productId);
+    return {
+      url: createUploadedFileUrl(req, file),
+      productId: item?.productId || "",
+      productName: item?.name || "",
+      side: shortText(label.side, 40),
+      designNumber: Math.max(1, Math.floor(Number(label.designNumber)) || 1),
+      note: shortText(label.note, 500),
+    };
+  });
+};
+
 export const createOrder = async (req, res, next) => {
   const rawLineItems = parseLineItems(req.body.lineItems);
   const requestedLineItems = normalizeLineItems(rawLineItems);
@@ -70,7 +102,7 @@ export const createOrder = async (req, res, next) => {
   });
 
   if (hasErrors(errors)) {
-    await deleteUploadedFile(req.file?.path);
+    await discardUploads(req);
     return res.status(400).json({ message: "Please correct the order form fields.", errors });
   }
 
@@ -82,7 +114,7 @@ export const createOrder = async (req, res, next) => {
   const missingIds = productIds.filter((id) => !productsById.has(id) || productsById.get(id).status !== "active");
 
   if (missingIds.length > 0) {
-    await deleteUploadedFile(req.file?.path);
+    await discardUploads(req);
     return res.status(400).json({
       code: "PRODUCT_NOT_FOUND",
       message: "Some products in your cart are no longer available.",
@@ -101,7 +133,7 @@ export const createOrder = async (req, res, next) => {
       ? await CustomerPhoto.findOne({ id: item.photoId, productId: item.productId }).lean()
       : null;
     if (!photo) {
-      await deleteUploadedFile(req.file?.path);
+      await discardUploads(req);
       return res.status(400).json({
         code: "PHOTO_REQUIRED",
         message: `Add your photo for ${product.name} before ordering.`,
@@ -125,45 +157,52 @@ export const createOrder = async (req, res, next) => {
     const validation = validateCoupon(candidate, requestedSubtotal);
 
     if (!validation.valid) {
-      await deleteUploadedFile(req.file?.path);
+      await discardUploads(req);
       return res.status(409).json({ code: "COUPON_INVALID", message: validation.reason });
     }
 
     coupon = candidate;
   }
 
-  // Atomic, race-safe stock decrement per item (see productStore.decrementStockAtomic).
-  // On any failure, compensate by restoring stock for every item already
-  // decremented in this request before responding.
-  const decremented = [];
-  let stockFailure = null;
+  // All items or none, race-safe (see productStore.decrementStockAtomic).
+  const shortItem = await reserveLineItems(requestedLineItems);
 
-  for (const item of requestedLineItems) {
-    const updatedProduct = await decrementStockAtomic(item.productId, item.quantity);
-
-    if (!updatedProduct) {
-      stockFailure = {
-        productId: item.productId,
-        requested: item.quantity,
-        available: productsById.get(item.productId)?.stock ?? 0,
-      };
-      break;
-    }
-
-    decremented.push(item);
-  }
-
-  if (stockFailure) {
-    await Promise.all(decremented.map((item) => restoreStock(item.productId, item.quantity)));
-    await deleteUploadedFile(req.file?.path);
+  if (shortItem) {
+    await discardUploads(req);
     return res.status(409).json({
       code: "OUT_OF_STOCK",
       message: "One or more items in your cart are out of stock.",
-      items: [stockFailure],
+      items: [
+        {
+          productId: shortItem.productId,
+          requested: shortItem.quantity,
+          available: productsById.get(shortItem.productId)?.stock ?? 0,
+        },
+      ],
     });
   }
 
+  // Everything below either ends in a saved order or undoes this.
+  let couponClaimed = false;
+  const undo = async () => {
+    await returnLineItems(requestedLineItems);
+    if (couponClaimed) await releaseCouponUse(coupon.code);
+    await discardUploads(req);
+  };
+
+  let savedOrder = null;
+
   try {
+    // Taken before the order exists, not counted afterwards: several checkouts
+    // at the same moment could otherwise all use a coupon's last use.
+    if (coupon) {
+      couponClaimed = Boolean(await claimCouponUse(coupon.code));
+      if (!couponClaimed) {
+        await undo();
+        return res.status(409).json({ code: "COUPON_INVALID", message: "This coupon has reached its usage limit." });
+      }
+    }
+
     const lineItems = requestedLineItems.map((item) => {
       const product = productsById.get(item.productId);
       // The volume-tier price for this quantity is what the order charges and
@@ -233,7 +272,8 @@ export const createOrder = async (req, res, next) => {
       couponCode: pricing.couponCode,
       couponDiscount: pricing.couponDiscount,
       customizationDetails: (req.body.customInstructions || "").trim(),
-      uploadedFileURL: createUploadedFileUrl(req, req.file),
+      uploadedFileURL: createUploadedFileUrl(req, req.files?.designFile?.[0]),
+      designFiles: buildDesignFiles(req, lineItems),
       paymentMethod,
       paymentStatus,
       // Online orders are NOT confirmed at creation: they sit in
@@ -248,13 +288,13 @@ export const createOrder = async (req, res, next) => {
       ],
       notificationStatus: "Unread",
       archived: false,
+      stockHeld: true,
       lineItems,
       createdAt: new Date().toISOString(),
     };
 
     if (isOnlinePayment && !razorpayInstance) {
-      await deleteUploadedFile(req.file?.path);
-      await Promise.all(decremented.map((item) => restoreStock(item.productId, item.quantity)));
+      await undo();
       return res.status(503).json({ message: "Online payments are not configured on this server." });
     }
 
@@ -275,13 +315,12 @@ export const createOrder = async (req, res, next) => {
         order.paymentStatus = "Pending";
       } catch (razorpayError) {
         console.error("Razorpay error:", razorpayError);
-        await deleteUploadedFile(req.file?.path);
-        await Promise.all(decremented.map((item) => restoreStock(item.productId, item.quantity)));
+        await undo();
         return res.status(500).json({ message: "Failed to initialize payment gateway." });
       }
     }
 
-    const savedOrder = await createOrderRecord(order);
+    savedOrder = await createOrderRecord(order);
 
     if (photosByProductId.size) {
       // Ordered photos are kept with the order (never cleaned up as abandoned).
@@ -289,15 +328,6 @@ export const createOrder = async (req, res, next) => {
         { id: { $in: [...photosByProductId.values()].map((photo) => photo.id) } },
         { orderId: savedOrder.orderId },
       ).catch((error) => console.error(`Couldn't link photos to order ${savedOrder.orderId}:`, error));
-    }
-
-    if (coupon) {
-      // Awaited (not fire-and-forget) so usage-limit enforcement is
-      // consistent for a rapid next order — the order itself is already
-      // placed at this point, so a failure here is logged, not fatal.
-      await incrementCouponUsage(coupon.code).catch((error) => {
-        console.error(`Failed to increment usage for coupon ${coupon.code}:`, error);
-      });
     }
 
     // Confirmation email fires only when the order is actually confirmed.
@@ -337,8 +367,7 @@ export const createOrder = async (req, res, next) => {
       razorpay: razorpayPayload,
     });
   } catch (error) {
-    await deleteUploadedFile(req.file?.path);
-    await Promise.all(decremented.map((item) => restoreStock(item.productId, item.quantity)));
+    if (!savedOrder) await undo();
     return next(error);
   }
 };
@@ -417,6 +446,14 @@ export const getCustomerOrder = async (req, res, next) => {
 const CANCELLABLE_STATUSES = ["Placed", "Confirmed"];
 const RETURNABLE_STATUSES = ["Delivered"];
 
+const reportEmailFailure = (order, what) => (error) =>
+  console.error(`[email] ${what} email failed for ${order.orderId}:`, error);
+
+/**
+ * The customer cancels before the order is made. If it was paid online, the
+ * money goes straight back (the refund policy promises it in full), and the
+ * shop is told so nobody starts printing it.
+ */
 export const cancelCustomerOrder = async (req, res, next) => {
   try {
     const order = await findOwnedOrder(req);
@@ -424,23 +461,32 @@ export const cancelCustomerOrder = async (req, res, next) => {
       return res.status(404).json({ message: "Order not found." });
     }
 
-    if (!CANCELLABLE_STATUSES.includes(order.orderStatus)) {
-      return res.status(409).json({ message: `Orders that are ${order.orderStatus} can no longer be cancelled.` });
+    const result = await changeOrderStatus(order.id, {
+      from: CANCELLABLE_STATUSES,
+      to: "Cancelled",
+      note: "Cancelled by customer.",
+      // Bold in the admin list again, even if the shop had already opened it.
+      set: { notificationStatus: "Unread" },
+    });
+
+    if (!result.changed) {
+      const status = result.order?.orderStatus || order.orderStatus;
+      return res.status(409).json({ message: `Orders that are ${status} can no longer be cancelled.` });
     }
 
-    await Promise.all((order.lineItems || []).map((item) => restoreStock(item.productId, item.quantity)));
+    let cancelled = result.order;
+    if (cancelled.paymentStatus === "Paid" && cancelled.razorpayPaymentId) {
+      // The order is already cancelled, so nothing here may turn into an error
+      // for the customer: a refund that fails is marked for the shop.
+      cancelled = await refundOrder(cancelled.id).catch((error) => {
+        console.error(`Refund failed for ${order.orderId}:`, error);
+        return result.order;
+      });
+    }
 
-    const updatedOrder = await updateOrderRecord(order.id, (currentOrder) => ({
-      ...currentOrder,
-      orderStatus: "Cancelled",
-      statusHistory: [
-        ...(currentOrder.statusHistory || []),
-        { status: "Cancelled", changedAt: new Date().toISOString(), note: "Cancelled by customer." },
-      ],
-      updatedAt: new Date().toISOString(),
-    }));
+    sendAdminOrderCancelledEmail(cancelled).catch(reportEmailFailure(cancelled, "cancellation"));
 
-    return res.json({ message: "Order cancelled.", order: updatedOrder });
+    return res.json({ message: "Order cancelled.", order: cancelled });
   } catch (error) {
     return next(error);
   }
@@ -453,21 +499,17 @@ export const returnCustomerOrder = async (req, res, next) => {
       return res.status(404).json({ message: "Order not found." });
     }
 
-    if (!RETURNABLE_STATUSES.includes(order.orderStatus)) {
+    const { order: returned, changed } = await changeOrderStatus(order.id, {
+      from: RETURNABLE_STATUSES,
+      to: "Returned",
+      note: "Return requested by customer.",
+    });
+
+    if (!changed) {
       return res.status(409).json({ message: "Only delivered orders can be returned." });
     }
 
-    const updatedOrder = await updateOrderRecord(order.id, (currentOrder) => ({
-      ...currentOrder,
-      orderStatus: "Returned",
-      statusHistory: [
-        ...(currentOrder.statusHistory || []),
-        { status: "Returned", changedAt: new Date().toISOString(), note: "Return requested by customer." },
-      ],
-      updatedAt: new Date().toISOString(),
-    }));
-
-    return res.json({ message: "Return requested.", order: updatedOrder });
+    return res.json({ message: "Return requested.", order: returned });
   } catch (error) {
     return next(error);
   }
@@ -488,7 +530,7 @@ export const getOrder = async (req, res, next) => {
 };
 
 export const updateOrder = async (req, res, next) => {
-  const { orderStatus, paymentStatus, archived, notificationStatus, trackingId, courier, expectedDeliveryDate } =
+  const { orderStatus, currentStatus, paymentStatus, archived, notificationStatus, trackingId, courier, expectedDeliveryDate } =
     req.body;
 
   if (orderStatus && !allowedOrderStatuses.includes(orderStatus)) {
@@ -519,50 +561,44 @@ export const updateOrder = async (req, res, next) => {
   }
 
   try {
-    // Capture the prior status so a shipped/delivered email fires only on the
-    // real transition — never again if an admin re-saves an already-shipped
-    // order.
-    const previousOrder = await getOrderById(req.params.id);
-    const previousStatus = previousOrder?.orderStatus;
+    const fields = {
+      ...(paymentStatus ? { paymentStatus } : {}),
+      ...(typeof archived === "boolean" ? { archived } : {}),
+      ...(notificationStatus ? { notificationStatus } : {}),
+      ...(typeof trackingId === "string" ? { trackingId: trackingId.trim() } : {}),
+      ...(typeof courier === "string" ? { courier } : {}),
+      ...(expectedDeliveryDate === undefined
+        ? {}
+        : { expectedDeliveryDate: expectedDeliveryDate ? new Date(expectedDeliveryDate) : null }),
+    };
 
-    const updatedOrder = await updateOrderRecord(req.params.id, (currentOrder) => {
-      const isStatusChange = orderStatus && orderStatus !== currentOrder.orderStatus;
-
-      return {
-        ...currentOrder,
-        orderStatus: orderStatus || currentOrder.orderStatus,
-        paymentStatus: paymentStatus || currentOrder.paymentStatus,
-        archived: typeof archived === "boolean" ? archived : currentOrder.archived,
-        notificationStatus: notificationStatus || currentOrder.notificationStatus,
-        trackingId: typeof trackingId === "string" ? trackingId.trim() : currentOrder.trackingId,
-        courier: typeof courier === "string" ? courier : currentOrder.courier,
-        expectedDeliveryDate:
-          expectedDeliveryDate === undefined
-            ? currentOrder.expectedDeliveryDate
-            : expectedDeliveryDate === null || expectedDeliveryDate === ""
-              ? null
-              : new Date(expectedDeliveryDate),
-        statusHistory: isStatusChange
-          ? [...(currentOrder.statusHistory || []), { status: orderStatus, changedAt: new Date().toISOString() }]
-          : currentOrder.statusHistory,
-        updatedAt: new Date().toISOString(),
-      };
-    });
-
-    if (!updatedOrder) {
+    const existingOrder = await getOrderById(req.params.id);
+    if (!existingOrder) {
       return res.status(404).json({ message: "Order not found." });
     }
 
+    const { order: updatedOrder, previousStatus } =
+      orderStatus && orderStatus !== existingOrder.orderStatus
+        ? await changeOrderStatus(existingOrder.id, {
+            // From the status on the admin's screen. If the customer cancelled
+            // meanwhile, "mark as packed" must not bring the order back.
+            from: [currentStatus || existingOrder.orderStatus],
+            to: orderStatus,
+            set: fields,
+          }).then((result) => {
+            if (result.changed) return result;
+            throw Object.assign(new Error("This order was just changed by someone else. Reload it and try again."), {
+              statusCode: 409,
+            });
+          })
+        : { order: await setOrderFields(existingOrder.id, fields), previousStatus: existingOrder.orderStatus };
+
     // Fire-and-forget shipment/delivery emails, only on a genuine transition
-    // into that status. Never blocks the admin response or fails the update.
+    // into that status: never again if an admin re-saves a shipped order.
     if (orderStatus === "Shipped" && previousStatus !== "Shipped") {
-      sendShipmentEmail(updatedOrder).catch((error) =>
-        console.error(`[email] shipment email failed for ${updatedOrder.orderId}:`, error),
-      );
+      sendShipmentEmail(updatedOrder).catch(reportEmailFailure(updatedOrder, "shipment"));
     } else if (orderStatus === "Delivered" && previousStatus !== "Delivered") {
-      sendDeliveryEmail(updatedOrder).catch((error) =>
-        console.error(`[email] delivery email failed for ${updatedOrder.orderId}:`, error),
-      );
+      sendDeliveryEmail(updatedOrder).catch(reportEmailFailure(updatedOrder, "delivery"));
     }
 
     return res.json({
@@ -574,48 +610,45 @@ export const updateOrder = async (req, res, next) => {
   }
 };
 
-export const deleteOrder = async (req, res, next) => {
+/** The owner returns a cancelled order's payment from the admin. */
+export const refundOrderPayment = async (req, res, next) => {
   try {
-    const existingOrder = await getOrderById(req.params.id);
-
-    if (!existingOrder) {
+    const order = await getOrderById(req.params.id);
+    if (!order) {
       return res.status(404).json({ message: "Order not found." });
     }
-
-    const wasDeleted = await deleteOrderRecord(req.params.id);
-
-    if (existingOrder.uploadedFileURL) {
-      await deleteUploadedFile(existingOrder.uploadedFileURL);
+    // Refunding is for work that won't be delivered; cancelling first keeps
+    // an order from being refunded and still printed.
+    if (!["Cancelled", "Returned"].includes(order.orderStatus)) {
+      return res.status(409).json({ message: "Cancel the order before refunding it." });
     }
 
+    const refunded = await refundOrder(order.id);
+    if (refunded.refundStatus === "failed") {
+      return res.status(502).json({ message: `The refund didn't go through: ${refunded.refundError}`, order: refunded });
+    }
     return res.json({
-      message: wasDeleted ? "Order deleted successfully." : "Order was not deleted.",
+      message: refunded.paymentStatus === "Refunded" ? "Refunded." : "Refund started. Razorpay is processing it.",
+      order: refunded,
     });
   } catch (error) {
     return next(error);
   }
 };
 
-export const bulkOrderAction = async (req, res, next) => {
-  const { orderIds, action, status } = req.body;
-
-  if (!Array.isArray(orderIds) || orderIds.length === 0) {
-    return res.status(400).json({ message: "No orders selected for bulk action." });
-  }
-
+export const deleteOrder = async (req, res, next) => {
   try {
-    if (action === "delete") {
-      await bulkDeleteOrderRecords(orderIds);
-      return res.json({ message: `${orderIds.length} orders deleted successfully.` });
-    } else if (action === "updateStatus") {
-      if (!allowedOrderStatuses.includes(status)) {
-        return res.status(400).json({ message: "Invalid order status provided for bulk update." });
-      }
-      await bulkUpdateOrderRecords(orderIds, { orderStatus: status, notificationStatus: "Seen", updatedAt: new Date().toISOString() });
-      return res.json({ message: `${orderIds.length} orders marked as ${status}.` });
-    } else {
-      return res.status(400).json({ message: "Unknown bulk action." });
+    const order = await deleteOrderAndReleaseStock(req.params.id);
+
+    if (!order) {
+      return res.status(404).json({ message: "Order not found." });
     }
+
+    await Promise.all(
+      [order.uploadedFileURL, ...(order.designFiles || []).map((file) => file.url)].map(deleteUploadedFile),
+    );
+
+    return res.json({ message: "Order deleted successfully." });
   } catch (error) {
     return next(error);
   }
@@ -680,9 +713,10 @@ export const verifyPayment = async (req, res, next) => {
 
 // Explicit customer bail-out from an online payment: releases the stock the
 // PaymentPending order was reserving and marks it PaymentFailed so it never
-// surfaces as a real order. This is the ONLY path that releases a payment
-// reservation — a declined attempt keeps the reservation so the customer
-// can retry against the same Razorpay order.
+// surfaces as a real order. A declined attempt does NOT do this — it keeps the
+// reservation so the customer can retry against the same Razorpay order. A
+// customer who just leaves is cleaned up after an hour by
+// paymentService.releaseAbandonedOrders.
 export const cancelPendingPayment = async (req, res, next) => {
   try {
     const order = await findOwnedOrder(req);
@@ -690,27 +724,17 @@ export const cancelPendingPayment = async (req, res, next) => {
       return res.status(404).json({ message: "Order not found." });
     }
 
-    if (order.orderStatus !== "PaymentPending") {
+    const { order: cancelled, changed } = await changeOrderStatus(order.id, {
+      from: ["PaymentPending"],
+      to: "PaymentFailed",
+      note: "Payment cancelled by customer; reserved stock released.",
+    });
+
+    if (!changed) {
       return res.status(409).json({ message: "Only orders awaiting payment can be cancelled this way." });
     }
 
-    await Promise.all((order.lineItems || []).map((item) => restoreStock(item.productId, item.quantity)));
-
-    const updatedOrder = await updateOrderRecord(order.id, (currentOrder) => ({
-      ...currentOrder,
-      orderStatus: "PaymentFailed",
-      statusHistory: [
-        ...(currentOrder.statusHistory || []),
-        {
-          status: "PaymentFailed",
-          changedAt: new Date().toISOString(),
-          note: "Payment cancelled by customer; reserved stock released.",
-        },
-      ],
-      updatedAt: new Date().toISOString(),
-    }));
-
-    return res.json({ message: "Payment cancelled.", order: updatedOrder });
+    return res.json({ message: "Payment cancelled.", order: cancelled });
   } catch (error) {
     return next(error);
   }

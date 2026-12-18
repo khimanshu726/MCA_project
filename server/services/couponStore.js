@@ -1,8 +1,10 @@
 import { Coupon } from "../models/Coupon.js";
 
+const normalizeCode = (code) => String(code).trim().toUpperCase();
+
 export const findCouponByCode = async (code) => {
   if (!code) return null;
-  return Coupon.findOne({ code: String(code).trim().toUpperCase() });
+  return Coupon.findOne({ code: normalizeCode(code) });
 };
 
 // Pure validation against the coupon's own rules and the cart's current
@@ -34,21 +36,32 @@ export const validateCoupon = (coupon, subtotal) => {
   return { valid: true, reason: "" };
 };
 
-// Atomic, race-safe usage increment — same pattern as decrementStockAtomic:
-// the usageLimit filter is evaluated by MongoDB at the document level, so
-// two concurrent orders using the last remaining use can't both succeed.
-export const incrementCouponUsage = async (code) => {
-  const filter = { code: String(code).trim().toUpperCase(), isActive: true };
-  const coupon = await Coupon.findOne(filter);
+/**
+ * Takes one use of a coupon for an order, before the order is created. The
+ * limit is checked by the database in the same step, so when several checkouts
+ * want the last use exactly one gets it; the others get null.
+ *
+ * `force` is for an order that is being reopened after a late payment: its
+ * price already includes the discount, so the use is counted either way.
+ */
+export const claimCouponUse = (code, { force = false } = {}) =>
+  Coupon.findOneAndUpdate(
+    {
+      code: normalizeCode(code),
+      ...(force
+        ? {}
+        : {
+            isActive: true,
+            $or: [{ usageLimit: null }, { $expr: { $lt: ["$timesUsed", "$usageLimit"] } }],
+          }),
+    },
+    { $inc: { timesUsed: 1 } },
+    { returnDocument: "after" },
+  );
 
-  if (!coupon) return null;
-
-  if (coupon.usageLimit != null) {
-    filter.timesUsed = { $lt: coupon.usageLimit };
-  }
-
-  return Coupon.findOneAndUpdate(filter, { $inc: { timesUsed: 1 } }, { new: true });
-};
+/** Gives a use back: the order was cancelled, or never got paid. */
+export const releaseCouponUse = (code) =>
+  Coupon.updateOne({ code: normalizeCode(code), timesUsed: { $gt: 0 } }, { $inc: { timesUsed: -1 } });
 
 export const createCoupon = async (payload) => {
   const coupon = new Coupon(payload);

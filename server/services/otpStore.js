@@ -6,6 +6,9 @@ const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_MIN_INTERVAL_MS = 60 * 1000;
 const OTP_WINDOW_MS = 60 * 60 * 1000;
 const OTP_MAX_REQUESTS_PER_WINDOW = 5;
+// A 6-digit code has a million values, so it is only safe if it can't be
+// guessed at freely. After this many tries the code is dead.
+export const OTP_MAX_ATTEMPTS = 5;
 
 // The delete filter for a record, using whichever key it was stored under.
 const recordFilter = (record) => (record.email ? { email: record.email } : { mobile: record.mobile });
@@ -62,6 +65,7 @@ const saveOtp = async (filter, otp) => {
   if (existingRecord) {
     existingRecord.codeHash = codeHash;
     existingRecord.expiresAt = expiresAt;
+    existingRecord.attempts = 0;
     existingRecord.requestHistory.push(now);
     await existingRecord.save();
   } else {
@@ -76,16 +80,16 @@ const saveOtp = async (filter, otp) => {
 };
 
 const verifyOtp = async (filter, otp) => {
-  let targetRecord = await OTP.findOne(filter);
-  targetRecord = await cleanupOtpRecord(targetRecord);
+  // The try is counted before the code is compared, in one step, so guesses
+  // sent at the same moment each use one up. The record itself stays: it also
+  // holds the limit on how often a new code can be asked for.
+  const targetRecord = await OTP.findOneAndUpdate(
+    { ...filter, expiresAt: { $gt: new Date() }, attempts: { $not: { $gte: OTP_MAX_ATTEMPTS } } },
+    { $inc: { attempts: 1 } },
+    { returnDocument: "after" },
+  );
 
   if (!targetRecord) {
-    return false;
-  }
-
-  const now = Date.now();
-  if (new Date(targetRecord.expiresAt).getTime() <= now) {
-    await OTP.findOneAndDelete(filter);
     return false;
   }
 
@@ -95,8 +99,9 @@ const verifyOtp = async (filter, otp) => {
     return false;
   }
 
-  await OTP.findOneAndDelete(filter);
-  return true;
+  // Single use: of two requests with the right code, only one deletes it.
+  const used = await OTP.findOneAndDelete({ _id: targetRecord._id, codeHash: targetRecord.codeHash });
+  return Boolean(used);
 };
 
 export const saveOtpForMobile = (mobile, otp) => saveOtp({ mobile: normalizeMobile(mobile) }, otp);

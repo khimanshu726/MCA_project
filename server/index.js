@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { CSP_DIRECTIVES, permissionsPolicy } from "./config/securityHeaders.js";
 import { notFoundForMissingFiles, securityTxt } from "./middleware/staticGuards.js";
 import { startKeepAwake } from "./services/keepAwake.js";
+import { startOrderUpkeep } from "./services/paymentService.js";
 import rateLimit from "express-rate-limit";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -287,6 +288,7 @@ const startServer = async (port = appConfig.apiPort) => {
       console.log(`Order API running on http://localhost:${port}`);
       // Render's free plan only; does nothing anywhere else.
       startKeepAwake();
+      startOrderUpkeep();
       resolve(server);
     });
 

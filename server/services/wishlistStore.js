@@ -1,13 +1,22 @@
 import { Wishlist } from "../models/Wishlist.js";
 
 export const getOrCreateWishlist = async (customerId) => {
-  let wishlist = await Wishlist.findOne({ customerId });
+  const wishlist = await Wishlist.findOne({ customerId });
 
-  if (!wishlist) {
-    wishlist = await Wishlist.create({ customerId, items: [] });
+  if (wishlist) {
+    return wishlist;
   }
 
-  return wishlist;
+  try {
+    return await Wishlist.create({ customerId, items: [] });
+  } catch (error) {
+    // Another request from the same customer created it a moment earlier.
+    if (error?.code === 11000) {
+      return Wishlist.findOne({ customerId });
+    }
+
+    throw error;
+  }
 };
 
 export const addItem = async (customerId, productId) => {

@@ -895,6 +895,19 @@
   color: #c98a15;
 }
 
+/* One fact per line, with room between the groups. */
+.order-detail-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.order-detail-block {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+
 /* A personalised order line: the customer's photo under the line, opening
    the full file for printing. */
 .order-detail-block .order-line-with-photo {
