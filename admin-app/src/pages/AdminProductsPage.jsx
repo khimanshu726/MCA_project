@@ -83,6 +83,8 @@ const EMPTY_FORM = {
   price: "",
   mrp: "",
   stock: "",
+  // What the stock was when the product was opened (see toUpdatePayload).
+  stockWas: "",
   minimumOrderQty: "1",
   // Sold in lots of this many from the minimum (50 → 100, 150, 200…).
   quantityStep: "1",
@@ -115,6 +117,7 @@ const toForm = (product) => ({
   price: String(product.price ?? ""),
   mrp: String(product.mrp ?? ""),
   stock: String(product.stock ?? ""),
+  stockWas: String(product.stock ?? ""),
   minimumOrderQty: String(product.minimumOrderQty ?? "1"),
   quantityStep: String(product.quantityStep ?? "1"),
   priceTiers: (product.priceTiers || []).map((tier) => ({ minQty: String(tier.minQty), price: String(tier.price) })),
@@ -260,6 +263,16 @@ const toPayload = (form) => ({
   featured: form.featured,
   photoUpload: Boolean(form.photoUpload),
 });
+
+// Saving an existing product. Orders keep coming in while the form is open, so
+// the stock shown can be out of date by the time it's saved. It is only sent
+// when the admin changed it, together with what it was, and the server applies
+// the difference. Sending the old number back would undo those sales.
+export const toUpdatePayload = (form) => {
+  const { stock, ...payload } = toPayload(form);
+  if (form.stock === form.stockWas) return payload;
+  return { ...payload, stock, ...(form.stockWas === "" || form.stockWas === undefined ? {} : { stockWas: Number(form.stockWas) }) };
+};
 
 // The exact state that spawned this whole feature: stock that can't satisfy the
 // product's own minimum, so nobody can buy it. Surfaced live, while the number
@@ -669,12 +682,10 @@ function AdminProductsPage() {
     setFieldErrors({});
     setActionMessage("");
 
-    const payload = toPayload(form);
-
     try {
       const response = editingId
-        ? await updateProduct(editingId, payload, token)
-        : await createProduct(payload, token);
+        ? await updateProduct(editingId, toUpdatePayload(form), token)
+        : await createProduct(toPayload(form), token);
 
       const saved = response.product;
       const message = savedMessage({

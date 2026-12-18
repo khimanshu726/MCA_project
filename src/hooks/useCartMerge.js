@@ -5,9 +5,9 @@ import { useServerCart } from "./useServerCart";
 import { loadCartItems } from "../utils/cartStorage";
 
 // Watches the guest -> authenticated transition and folds any local guest
-// cart into the server cart exactly once per login. Uses a ref (not just
-// the current isAuthenticated value) so repeated token refreshes from
-// onIdTokenChanged don't trigger repeated merges.
+// cart into the server cart exactly once per login. A ref remembers that it
+// was done, so repeated token refreshes from onIdTokenChanged don't trigger
+// repeated merges; after a failed merge the next refresh tries again.
 //
 // Gated on `token`, not just `isAuthenticated`, because the two do not arrive
 // together. UserAuthContext sets authUser (which flips isAuthenticated true)
@@ -20,22 +20,19 @@ export function useCartMerge() {
   const { isAuthenticated, token } = useUserAuth();
   const server = useServerCart();
   const guest = useGuestCart();
-  const wasReadyRef = useRef(isAuthenticated && Boolean(token));
   const hasMergedRef = useRef(false);
 
   useEffect(() => {
     // "Ready" means we can actually make an authenticated request, i.e. both
     // the session and the token that authorizes it are present.
     const isReady = isAuthenticated && Boolean(token);
-    const wasReady = wasReadyRef.current;
-    wasReadyRef.current = isReady;
 
     if (!isAuthenticated) {
       hasMergedRef.current = false;
       return;
     }
 
-    if (!isReady || wasReady || hasMergedRef.current) {
+    if (!isReady || hasMergedRef.current) {
       return;
     }
 
@@ -46,6 +43,7 @@ export function useCartMerge() {
       return;
     }
 
+    guest.setHasMergeFailed(false);
     server
       .merge(localItems.map((item) => ({ productId: item.id, quantity: item.quantity })))
       .then(() => {
@@ -55,6 +53,7 @@ export function useCartMerge() {
       })
       .catch(() => {
         hasMergedRef.current = false;
+        guest.setHasMergeFailed(true);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, token]);

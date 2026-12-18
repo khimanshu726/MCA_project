@@ -15,6 +15,7 @@ export function buildOrderFormData({
   customInstructions,
   cartItems,
   designFile,
+  designFiles = [],
   couponCode,
 }) {
   const streetAddress = [effectiveAddress.addressLine1, effectiveAddress.addressLine2]
@@ -61,6 +62,13 @@ export function buildOrderFormData({
 
   if (designFile) {
     formData.append("designFile", designFile);
+  }
+
+  // Studio designs: one file per printed side, described by a list in the same
+  // order (see buildDesignFiles in server/controllers/orderController.js).
+  if (designFiles.length > 0) {
+    formData.append("designFilesMeta", JSON.stringify(designFiles.map(({ file: _file, ...label }) => label)));
+    designFiles.forEach(({ file }) => formData.append("designFiles", file));
   }
 
   // A hint only — the server independently re-validates this code against

@@ -5,6 +5,8 @@ import Button from "../components/ui/Button";
 import Toast from "../components/ui/Toast";
 import { currencyFormatter } from "../components/ui/PriceDisplay";
 import { useCart } from "../hooks/useCart";
+import { clearBuyNowSession } from "../utils/buyNowSession";
+import { removeCheckoutDesigns } from "../customizer/checkoutDesigns";
 import { useUserAuth } from "../context/UserAuthContext";
 import { useToast } from "../hooks/useToast";
 import { cancelPendingPaymentRequest } from "../api/ordersApi";
@@ -50,7 +52,11 @@ function PaymentFailedPage() {
       prefill,
       onVerified: (order) => {
         pushToast({ type: "success", message: "Payment successful." });
-        clearCart();
+        // Only what was just paid for: a Buy Now purchase must not empty a cart
+        // it never used.
+        if (location.state?.isBuyNow) clearBuyNowSession();
+        else clearCart();
+        void removeCheckoutDesigns(location.state?.designIds || []);
         navigate(`/order-success/${order.orderId}`, { replace: true, state: { order } });
       },
       onTerminalFailure: (reason) => {

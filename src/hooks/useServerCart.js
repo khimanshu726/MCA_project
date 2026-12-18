@@ -139,7 +139,13 @@ export function useServerCart() {
 
   const mergeMutation = useMutation({
     mutationFn: (items) => mergeCartRemote(token, items),
-    onSuccess: invalidate,
+    onSuccess: ({ clamped: _clamped, ...cart }) => {
+      // The answer is the merged cart. Showing it at once matters: the guest
+      // cart is emptied right after this, and a page that saw both empty would
+      // take the customer for someone with nothing to buy.
+      queryClient.setQueryData(CART_QUERY_KEY, cart);
+      void invalidate();
+    },
   });
 
   // Coupon validity can't be computed client-side (expiry/usage/min-order

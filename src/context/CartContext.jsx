@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from "react";
 import { cartReducer } from "./cartReducer";
 import { loadCartItems, persistCartItems } from "../utils/cartStorage";
 
@@ -27,6 +27,10 @@ function CartProvider({ children }) {
     dispatch({ type: "CLEAR_CART" });
   }, []);
 
+  // Set when moving this cart into the account failed, so the pages stop
+  // waiting for it (see hooks/useCartMerge.js).
+  const [hasMergeFailed, setHasMergeFailed] = useState(false);
+
   // Products, not units — same rule as the header badge in hooks/useCart.js.
   const cartCount = cartItems.length;
 
@@ -36,8 +40,8 @@ function CartProvider({ children }) {
   );
 
   const value = useMemo(
-    () => ({ cartItems, cartCount, ...actions }),
-    [actions, cartCount, cartItems],
+    () => ({ cartItems, cartCount, hasMergeFailed, setHasMergeFailed, ...actions }),
+    [actions, cartCount, cartItems, hasMergeFailed],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -137,6 +137,12 @@ export const deleteOrder = (id, token) =>
     token,
   });
 
+export const refundOrder = (id, token) =>
+  request(`/admin/orders/${id}/refund`, {
+    method: "POST",
+    token,
+  });
+
 export const fetchUsers = (token) =>
   request("/admin/users", {
     token,

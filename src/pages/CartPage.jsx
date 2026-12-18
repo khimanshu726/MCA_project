@@ -16,6 +16,7 @@ import Button from "../components/ui/Button";
 import { useCart } from "../hooks/useCart";
 import { useToast } from "../hooks/useToast";
 import Seo from "../components/Seo";
+import { setDesignsInCart } from "../customizer/checkoutDesigns";
 
 function CartPage() {
   const navigate = useNavigate();
@@ -113,6 +114,7 @@ function CartPage() {
   const handleRemove = async (productId) => {
     const removedItem = items.find((entry) => entry.productId === productId);
     await removeFromCart(productId);
+    await setDesignsInCart(productId, false);
 
     if (removedItem && !removedItem.isMissing) {
       pushToast({
@@ -120,7 +122,10 @@ function CartPage() {
         message: `${removedItem.product.name} removed from cart.`,
         action: {
           label: "Undo",
-          onClick: () => addToCart(removedItem.product, removedItem.quantity),
+          onClick: async () => {
+            await setDesignsInCart(productId, true);
+            await addToCart(removedItem.product, removedItem.quantity);
+          },
         },
       });
     }
@@ -129,6 +134,7 @@ function CartPage() {
   const handleBulkRemove = async () => {
     const ids = [...selectedIds];
     await Promise.all(ids.map((id) => removeFromCart(id)));
+    await Promise.all(ids.map((id) => setDesignsInCart(id, false)));
     setSelectedIds(new Set());
     setBulkDeleteOpen(false);
     pushToast({

@@ -239,6 +239,7 @@ describe("useCartMerge", () => {
   });
 
   it("does not merge again on a subsequent token refresh while still authenticated", async () => {
+    cartApi.mergeCartRemote.mockClear();
     window.localStorage.setItem(
       CART_STORAGE_KEY,
       JSON.stringify([{ id: "p2", name: "Test", price: 50, quantity: 1, category: "c", description: "d", images: ["x"] }]),

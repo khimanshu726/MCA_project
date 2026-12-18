@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { API_ASSET_BASE_URL, deleteOrder, fetchOrder, fetchOrders, updateOrder } from "../lib/adminApi";
+import { API_ASSET_BASE_URL, deleteOrder, fetchOrder, fetchOrders, refundOrder, updateOrder } from "../lib/adminApi";
 import { useAdminAuth } from "../context/AdminAuthContext";
 import ShipmentPanel from "../components/ShipmentPanel";
 import OrderLinePhoto from "../components/OrderLinePhoto";
@@ -58,6 +58,25 @@ const buildFileLink = (uploadedFileURL) => {
   return `${API_ASSET_BASE_URL}${uploadedFileURL}`;
 };
 
+// Every file to print, named so two designs can't be mixed up.
+const designFileName = (file, files) => {
+  const hasSeveral = files.some((other) => other.productId === file.productId && other.designNumber > 1);
+  return [file.productName || "Design", hasSeveral ? `design ${file.designNumber}` : "", file.side].filter(Boolean).join(", ");
+};
+
+// Same rule as the server: paid online, not going to be delivered, and no
+// refund under way.
+const canRefund = (order) =>
+  ["Cancelled", "Returned"].includes(order.orderStatus) &&
+  order.paymentStatus === "Paid" &&
+  Boolean(order.razorpayPaymentId) &&
+  order.refundStatus !== "processing";
+
+const REFUND_NOTES = {
+  processing: "Refund started. Razorpay is processing it.",
+  refunded: "Refunded to the customer.",
+};
+
 function AdminOrdersPage() {
   const { token } = useAdminAuth();
   const [filters, setFilters] = useState({
@@ -80,6 +99,7 @@ function AdminOrdersPage() {
   const [error, setError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
   const [isSavingShipment, setIsSavingShipment] = useState(false);
+  const [isRefunding, setIsRefunding] = useState(false);
 
   const loadOrders = useCallback(
     async (preferredOrderId) => {
@@ -164,6 +184,8 @@ function AdminOrdersPage() {
         selectedOrder.id,
         {
           orderStatus: nextStatus,
+          // So a page left open can't overrule a customer who cancelled since.
+          currentStatus: selectedOrder.orderStatus,
           notificationStatus: "Seen",
         },
         token,
@@ -176,6 +198,39 @@ function AdminOrdersPage() {
       setActionMessage(`Order moved to ${nextStatus}.`);
     } catch (updateError) {
       setActionMessage(updateError.message || "Unable to update the order.");
+    }
+  };
+
+  const handleCancelOrder = () => {
+    const refundReminder =
+      selectedOrder.paymentStatus === "Paid" && selectedOrder.razorpayPaymentId
+        ? `\n\nThe customer paid ${formatMoney(selectedOrder.price)} online. Use the Refund button afterwards to send it back.`
+        : "";
+    if (window.confirm(`Cancel order ${selectedOrder.orderId} for ${selectedOrder.customerName}?${refundReminder}`)) {
+      handleStatusUpdate("Cancelled");
+    }
+  };
+
+  const handleRefund = async () => {
+    const question = `Refund ${formatMoney(selectedOrder.price)} to ${selectedOrder.customerName} for order ${selectedOrder.orderId}? The money goes back through Razorpay and this can't be undone.`;
+    if (!window.confirm(question)) return;
+
+    setIsRefunding(true);
+    setActionMessage("");
+    const show = (order) => {
+      if (!order) return;
+      setSelectedOrder(order);
+      setOrders((currentOrders) => currentOrders.map((row) => (row.id === order.id ? order : row)));
+    };
+    try {
+      const response = await refundOrder(selectedOrder.id, token);
+      show(response.order);
+      setActionMessage(response.message);
+    } catch (refundError) {
+      show(refundError.payload?.order);
+      setActionMessage(refundError.message || "Unable to refund the order.");
+    } finally {
+      setIsRefunding(false);
     }
   };
 
@@ -415,9 +470,22 @@ function AdminOrdersPage() {
                   <strong>Customization</strong>
                   <span>{selectedOrder.customizationDetails || "No special instructions provided."}</span>
                 </div>
+                {selectedOrder.designFiles?.length > 0 ? (
+                  <div className="order-detail-block">
+                    <strong>Files to print ({selectedOrder.designFiles.length})</strong>
+                    {selectedOrder.designFiles.map((file) => (
+                      <span key={file.url}>
+                        <a className="mini-link" href={buildFileLink(file.url)} target="_blank" rel="noreferrer">
+                          {designFileName(file, selectedOrder.designFiles)}
+                        </a>
+                        {file.note ? <span className="order-line-details">{file.note}</span> : null}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
                 {selectedOrder.uploadedFileURL ? (
                   <div className="order-detail-block">
-                    <strong>Design file</strong>
+                    <strong>File the customer attached</strong>
                     <a
                       className="mini-link"
                       href={buildFileLink(selectedOrder.uploadedFileURL)}
@@ -432,7 +500,23 @@ function AdminOrdersPage() {
                   <strong>Total</strong>
                   <span>Shipping: {formatMoney(selectedOrder.shippingCharge || 0)}</span>
                   <span>{formatMoney(selectedOrder.price)}</span>
+                  {REFUND_NOTES[selectedOrder.refundStatus] ? <span>{REFUND_NOTES[selectedOrder.refundStatus]}</span> : null}
+                  {selectedOrder.refundStatus === "failed" ? (
+                    <span className="field-error" role="alert">
+                      The refund didn&rsquo;t go through: {selectedOrder.refundError} Press Refund to try again.
+                    </span>
+                  ) : null}
                 </div>
+                {(() => {
+                  // Why an order is in this state: cancelled by the customer, paid late…
+                  const latest = selectedOrder.statusHistory?.at(-1);
+                  return latest?.note ? (
+                    <div className="order-detail-block">
+                      <strong>Last change</strong>
+                      <span>{latest.note}</span>
+                    </div>
+                  ) : null;
+                })()}
                 <ShipmentPanel order={selectedOrder} onSave={handleSaveShipment} isSaving={isSavingShipment} />
 
                 <div className="action-row">
@@ -446,8 +530,13 @@ function AdminOrdersPage() {
                     </button>
                   ) : null}
                   {!TERMINAL_ORDER_STATUSES.includes(selectedOrder.orderStatus) ? (
-                    <button type="button" className="secondary-button" onClick={() => handleStatusUpdate("Cancelled")}>
+                    <button type="button" className="secondary-button" onClick={handleCancelOrder}>
                       Cancel Order
+                    </button>
+                  ) : null}
+                  {canRefund(selectedOrder) ? (
+                    <button type="button" className="secondary-button" onClick={handleRefund} disabled={isRefunding}>
+                      {isRefunding ? "Refunding..." : `Refund ${formatMoney(selectedOrder.price)}`}
                     </button>
                   ) : null}
                   <button type="button" className="secondary-button danger-button" onClick={handleDeleteOrder}>

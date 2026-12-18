@@ -81,7 +81,7 @@ const emptyPricing = computeClientCartPricing([]);
 // shape so consumers (CartPage, AddToCartButton, the header badge) don't
 // need to know which mode they're in.
 export function useCart() {
-  const { isAuthenticated } = useUserAuth();
+  const { isAuthenticated, token } = useUserAuth();
   const guest = useGuestCart();
   const server = useServerCart();
 
@@ -108,6 +108,14 @@ export function useCart() {
   // waiting if the request fails, so the cart never spins forever.
   const isGuestCartLoading =
     !isAuthenticated && guest.cartItems.length > 0 && !liveGuestProductsData && !isGuestCatalogError;
+
+  // Signing in happens in steps: the session, then its token, then the guest
+  // cart moving into the account. In between, the account's cart is empty or
+  // unknown while the customer's items are still on their way, so it counts as
+  // loading. Checkout used to read that moment as "nothing to buy" and send
+  // people who had just signed in back to the cart.
+  const isServerCartLoading =
+    server.isLoading || !token || (guest.cartItems.length > 0 && !guest.hasMergeFailed);
 
   const guestItems = useMemo(
     () => buildGuestItems(guest.cartItems, liveProductsById, hasFreshGuestCatalog),
@@ -243,7 +251,7 @@ export function useCart() {
     cartCount,
     pricing,
     couponError: isAuthenticated ? server.cart?.couponError ?? null : null,
-    isLoading: isAuthenticated ? server.isLoading : isGuestCartLoading,
+    isLoading: isAuthenticated ? isServerCartLoading : isGuestCartLoading,
     isApplyingCoupon: isAuthenticated ? server.isApplyingCoupon : false,
     pendingQuantityProductId: isAuthenticated ? server.pendingQuantityProductId : null,
     isAuthenticated,
