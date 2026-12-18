@@ -26,6 +26,7 @@ import { getSitemap } from "./controllers/sitemapController.js";
 import { createBotPrerender } from "./middleware/botPrerender.js";
 import { createStorefrontStatus } from "./middleware/storefrontStatus.js";
 import razorpayInstance from "./config/razorpay.js";
+import { staticFiles } from "./config/staticFiles.js";
 import { getUploadStorageStatus } from "./config/uploadStorage.js";
 import { isFirebaseAdminConfigured } from "./config/firebaseAdmin.js";
 import { ensureDefaultAdminUser } from "./services/userStore.js";
@@ -227,11 +228,11 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 if (process.env.NODE_ENV === "production") {
-  app.use("/admin", express.static(distAdminPath));
+  app.use("/admin", staticFiles(distAdminPath));
   // index:false so a bare "/" is NOT auto-served index.html here — it must fall
   // through to the bot-prerender (bots) / catch-all (users) below. Without this,
   // express.static answered "/" itself and the homepage never got prerendered.
-  app.use(express.static(distPath, { index: false }));
+  app.use(staticFiles(distPath, { index: false }));
 
   // Where to report a security problem (static serving skips dot-folders).
   app.get("/.well-known/security.txt", securityTxt);
