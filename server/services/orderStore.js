@@ -1,4 +1,5 @@
 import { Order } from "../models/Order.js";
+import { escapeRegExp } from "../utils/escapeRegExp.js";
 
 export const listOrders = async ({
   status,
@@ -34,12 +35,14 @@ export const listOrders = async ({
   }
 
   if (query) {
+    // Literal text: "+91" or "(" used to be read as a broken pattern (a 500).
+    const matches = new RegExp(escapeRegExp(query), "i");
     filter.$or = [
-      { orderId: new RegExp(query, "i") },
-      { customerName: new RegExp(query, "i") },
-      { phone: new RegExp(query, "i") },
-      { email: new RegExp(query, "i") },
-      { productName: new RegExp(query, "i") },
+      { orderId: matches },
+      { customerName: matches },
+      { phone: matches },
+      { email: matches },
+      { productName: matches },
     ];
   }
 
