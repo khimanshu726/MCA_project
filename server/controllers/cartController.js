@@ -13,9 +13,21 @@ import {
 } from "../services/cartStore.js";
 // Shared with the browser so the two sides cannot disagree about whether a
 // product is buyable — they used to, and the cart priced the difference at 0.
-import { isProductLowStock, isProductOutOfStock } from "../../src/utils/productAvailability.js";
+import {
+  getMinimumOrderQty,
+  getQuantityStep,
+  isProductLowStock,
+  isProductOutOfStock,
+  snapQuantity,
+} from "../../src/utils/productAvailability.js";
 // Volume pricing, shared with the browser for the same reason.
 import { getUnitPrice } from "../../src/utils/tierPricing.js";
+
+/** A quantity the product can really be ordered in: its minimum, its steps, its stock. */
+const orderableQuantity = (product, quantity) =>
+  snapQuantity(quantity, { min: getMinimumOrderQty(product), max: product.stock, step: getQuantityStep(product) }, "up");
+
+const wholeQuantity = (value) => Math.max(1, Math.floor(Number(value)) || 1);
 
 const round2 = (value) => Math.round(value * 100) / 100;
 
@@ -113,7 +125,7 @@ export const getCart = async (req, res, next) => {
 export const addCartItem = async (req, res, next) => {
   try {
     const { productId } = req.body;
-    const quantity = Math.max(1, Number(req.body.quantity) || 1);
+    const quantity = wholeQuantity(req.body.quantity);
 
     if (!productId) {
       return res.status(400).json({ message: "productId is required." });
@@ -125,7 +137,7 @@ export const addCartItem = async (req, res, next) => {
       return res.status(404).json({ message: "Product not found." });
     }
 
-    if (product.stock < quantity) {
+    if (isProductOutOfStock(product) || product.stock < quantity) {
       return res.status(409).json({
         code: "OUT_OF_STOCK",
         message: "Not enough stock available.",
@@ -133,7 +145,12 @@ export const addCartItem = async (req, res, next) => {
       });
     }
 
-    const cart = await addItem(req.customer.id, { productId, quantity, priceAtAdd: product.price });
+    const cart = await addItem(req.customer.id, {
+      productId,
+      quantity,
+      priceAtAdd: product.price,
+      toOrderable: (total) => orderableQuantity(product, total),
+    });
     const view = await resolveCartView(cart);
     return res.status(201).json(view);
   } catch (error) {
@@ -144,7 +161,7 @@ export const addCartItem = async (req, res, next) => {
 export const updateCartItem = async (req, res, next) => {
   try {
     const { productId } = req.params;
-    const quantity = Math.max(1, Number(req.body.quantity) || 1);
+    const quantity = wholeQuantity(req.body.quantity);
 
     const [product] = await getProductsByIds([productId]);
 
@@ -156,7 +173,12 @@ export const updateCartItem = async (req, res, next) => {
       });
     }
 
-    const cart = await setItemQuantity(req.customer.id, productId, quantity, product?.price);
+    const cart = await setItemQuantity(
+      req.customer.id,
+      productId,
+      product && !isProductOutOfStock(product) ? orderableQuantity(product, quantity) : quantity,
+      product?.price,
+    );
 
     if (!cart) {
       return res.status(404).json({ message: "Item not found in cart." });
@@ -278,10 +300,12 @@ export const mergeCart = async (req, res, next) => {
       }
 
       const existing = mergedItems.find((item) => item.productId === guestItem.productId);
-      const guestQty = Math.max(1, Number(guestItem.quantity) || 1);
+      const guestQty = wholeQuantity(guestItem.quantity);
       const serverQty = existing ? existing.quantity : 0;
       const requestedQuantity = serverQty + guestQty;
-      const finalQuantity = Math.min(requestedQuantity, product.stock);
+      const finalQuantity = isProductOutOfStock(product)
+        ? Math.min(requestedQuantity, product.stock)
+        : orderableQuantity(product, requestedQuantity);
 
       if (finalQuantity < requestedQuantity) {
         clamped.push({ productId: guestItem.productId, requestedQuantity, finalQuantity });

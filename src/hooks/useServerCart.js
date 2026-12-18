@@ -164,7 +164,9 @@ export function useServerCart() {
   return {
     cart: cartQuery.data,
     isLoading: cartQuery.isLoading,
-    isError: cartQuery.isError,
+    isError: cartQuery.isError && !cartQuery.data,
+    refetch: cartQuery.refetch,
+    isRefetching: cartQuery.isFetching,
     addItem: addItemMutation.mutateAsync,
     setQuantity: setQuantityMutation.mutateAsync,
     removeItem: removeItemMutation.mutateAsync,

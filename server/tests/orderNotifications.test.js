@@ -78,7 +78,7 @@ const makeOrderData = (overrides = {}) => {
     quantity: 3,
     price: 1200,
     subtotal: 1300,
-    discountTotal: 100,
+    couponDiscount: 100,
     shippingCharge: 0,
     couponCode: "SAVE100",
     paymentMethod: "cod",

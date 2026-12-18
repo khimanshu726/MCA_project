@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import cloudinary from "../config/cloudinary.js";
 import razorpayInstance from "../config/razorpay.js";
 import { CustomerPhoto } from "../models/CustomerPhoto.js";
 import { uploadedFilesOf } from "../config/uploadStorage.js";
@@ -13,6 +12,8 @@ import {
 import { getProductsByIds } from "../services/productStore.js";
 import { computeCartPricing } from "../services/pricingService.js";
 import { getUnitPrice } from "../../src/utils/tierPricing.js";
+import { orderQuantityProblem } from "../../src/utils/productAvailability.js";
+import { deleteStoredFile, storedFileRef, withFileLinks } from "../services/privateFiles.js";
 import { claimCouponUse, findCouponByCode, releaseCouponUse, validateCoupon } from "../services/couponStore.js";
 import {
   notifyOrderConfirmed,
@@ -26,7 +27,6 @@ import {
   allowedOrderStatuses,
   allowedPaymentStatuses,
   createOrderId,
-  createUploadedFileUrl,
   hasErrors,
   normalizeLineItems,
   parseLineItems,
@@ -35,30 +35,8 @@ import {
 } from "../utils/orderHelpers.js";
 import { recordPaymentCaptured, refundOrder, verifyPaymentSignature } from "../services/paymentService.js";
 
-const extractPublicIdFromUrl = (url) => {
-  if (!url || !url.includes("/upload/")) return null;
-  const parts = url.split("/upload/")[1].split("/");
-  const pathWithExtension = parts.slice(1).join("/");
-  return pathWithExtension.replace(/\.[^/.]+$/, "");
-};
-
-const deleteUploadedFile = async (fileUrl) => {
-  if (!fileUrl) {
-    return;
-  }
-
-  try {
-    const publicId = extractPublicIdFromUrl(fileUrl);
-    if (publicId) {
-      await cloudinary.uploader.destroy(publicId);
-    }
-  } catch (error) {
-    console.error("Cloudinary deletion error:", error);
-  }
-};
-
 /** Throws away what was uploaded with an order that isn't going to exist. */
-const discardUploads = (req) => Promise.all(uploadedFilesOf(req).map((file) => deleteUploadedFile(file.path)));
+const discardUploads = (req) => Promise.all(uploadedFilesOf(req).map((file) => deleteStoredFile(storedFileRef(req, file))));
 
 const shortText = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
@@ -75,7 +53,7 @@ const buildDesignFiles = (req, lineItems) => {
     const label = labels[index] || {};
     const item = lineItems.find((line) => line.productId === label.productId);
     return {
-      url: createUploadedFileUrl(req, file),
+      url: storedFileRef(req, file),
       productId: item?.productId || "",
       productName: item?.name || "",
       side: shortText(label.side, 40),
@@ -120,6 +98,20 @@ export const createOrder = async (req, res, next) => {
       message: "Some products in your cart are no longer available.",
       productIds: missingIds,
     });
+  }
+
+  // Print runs have real minimums. The shop's own pages already keep to them,
+  // but an order for 1 letterhead could still be sent straight to the server.
+  for (const item of requestedLineItems) {
+    const problem = orderQuantityProblem(productsById.get(item.productId), item.quantity);
+    if (problem) {
+      await discardUploads(req);
+      return res.status(400).json({
+        code: "INVALID_QUANTITY",
+        message: `${problem} Please change the quantity and try again.`,
+        productIds: [item.productId],
+      });
+    }
   }
 
   // A personalised product needs the customer's photo, uploaded beforehand
@@ -272,7 +264,7 @@ export const createOrder = async (req, res, next) => {
       couponCode: pricing.couponCode,
       couponDiscount: pricing.couponDiscount,
       customizationDetails: (req.body.customInstructions || "").trim(),
-      uploadedFileURL: createUploadedFileUrl(req, req.files?.designFile?.[0]),
+      uploadedFileURL: storedFileRef(req, req.files?.designFile?.[0]),
       designFiles: buildDesignFiles(req, lineItems),
       paymentMethod,
       paymentStatus,
@@ -382,7 +374,7 @@ export const getOrders = async (req, res, next) => {
       includeArchived: req.query.includeArchived === "true",
     });
 
-    return res.json({ orders });
+    return res.json({ orders: orders.map(withFileLinks) });
   } catch (error) {
     return next(error);
   }
@@ -523,7 +515,7 @@ export const getOrder = async (req, res, next) => {
       return res.status(404).json({ message: "Order not found." });
     }
 
-    return res.json({ order });
+    return res.json({ order: withFileLinks(order) });
   } catch (error) {
     return next(error);
   }
@@ -577,6 +569,17 @@ export const updateOrder = async (req, res, next) => {
       return res.status(404).json({ message: "Order not found." });
     }
 
+    // Online payments are recorded by Razorpay, and only cash by hand: marking
+    // an unpaid online order "Paid" would send out work nobody paid for.
+    if (paymentStatus && paymentStatus !== existingOrder.paymentStatus) {
+      if (existingOrder.paymentMethod !== "cod") {
+        return res.status(409).json({ message: "Online payments are updated by Razorpay, not by hand." });
+      }
+      if (["Cancelled", "Refunded"].includes(existingOrder.orderStatus) && paymentStatus === "Paid") {
+        return res.status(409).json({ message: "This order was cancelled, so it can't be marked as paid." });
+      }
+    }
+
     const { order: updatedOrder, previousStatus } =
       orderStatus && orderStatus !== existingOrder.orderStatus
         ? await changeOrderStatus(existingOrder.id, {
@@ -603,7 +606,7 @@ export const updateOrder = async (req, res, next) => {
 
     return res.json({
       message: "Order updated successfully.",
-      order: updatedOrder,
+      order: withFileLinks(updatedOrder),
     });
   } catch (error) {
     return next(error);
@@ -625,11 +628,11 @@ export const refundOrderPayment = async (req, res, next) => {
 
     const refunded = await refundOrder(order.id);
     if (refunded.refundStatus === "failed") {
-      return res.status(502).json({ message: `The refund didn't go through: ${refunded.refundError}`, order: refunded });
+      return res.status(502).json({ message: `The refund didn't go through: ${refunded.refundError}`, order: withFileLinks(refunded) });
     }
     return res.json({
       message: refunded.paymentStatus === "Refunded" ? "Refunded." : "Refund started. Razorpay is processing it.",
-      order: refunded,
+      order: withFileLinks(refunded),
     });
   } catch (error) {
     return next(error);
@@ -645,7 +648,7 @@ export const deleteOrder = async (req, res, next) => {
     }
 
     await Promise.all(
-      [order.uploadedFileURL, ...(order.designFiles || []).map((file) => file.url)].map(deleteUploadedFile),
+      [order.uploadedFileURL, ...(order.designFiles || []).map((file) => file.url)].map(deleteStoredFile),
     );
 
     return res.json({ message: "Order deleted successfully." });

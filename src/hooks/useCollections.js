@@ -17,6 +17,6 @@ export function useCollection(slug) {
     queryFn: () => getCollection(slug),
     enabled: Boolean(slug),
     select: (data) => data.collection,
-    retry: false,
+    retry: (failures, error) => error?.status !== 404 && failures < 2,
   });
 }

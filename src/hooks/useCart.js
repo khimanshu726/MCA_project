@@ -251,7 +251,12 @@ export function useCart() {
     cartCount,
     pricing,
     couponError: isAuthenticated ? server.cart?.couponError ?? null : null,
-    isLoading: isAuthenticated ? isServerCartLoading : isGuestCartLoading,
+    // The account's cart couldn't be fetched: not the same as an empty one. (A
+    // guest's cart is in their own browser, so it can always be shown.)
+    isError: isAuthenticated && server.isError,
+    refetch: server.refetch,
+    isRefetching: server.isRefetching,
+    isLoading: isAuthenticated ? isServerCartLoading && !server.isError : isGuestCartLoading,
     isApplyingCoupon: isAuthenticated ? server.isApplyingCoupon : false,
     pendingQuantityProductId: isAuthenticated ? server.pendingQuantityProductId : null,
     isAuthenticated,

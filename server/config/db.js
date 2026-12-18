@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server";
 
 export const connectDB = async () => {
   try {
@@ -21,6 +20,8 @@ export const connectDB = async () => {
         process.exit(1);
       }
 
+      // Loaded only here: it is a development tool the live site never needs.
+      const { MongoMemoryServer } = await import("mongodb-memory-server");
       const memoryServer = await MongoMemoryServer.create();
       mongoUri = memoryServer.getUri("elite-empressions");
       console.warn(

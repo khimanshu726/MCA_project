@@ -14,6 +14,7 @@ export function useOrder(orderId) {
     queryKey,
     queryFn: () => getCustomerOrder(orderId, token),
     enabled: Boolean(orderId),
+    retry: (failures, error) => error?.status !== 404 && failures < 2,
   });
 
   const invalidate = () => {
@@ -34,7 +35,10 @@ export function useOrder(orderId) {
   return {
     order: orderQuery.data?.order ?? null,
     isLoading: orderQuery.isLoading,
-    isError: orderQuery.isError,
+    // Only a 404 means there is no such order.
+    isError: orderQuery.isError && !orderQuery.data && orderQuery.error?.status !== 404,
+    refetch: orderQuery.refetch,
+    isRefetching: orderQuery.isFetching,
     cancelOrder: cancelMutation.mutateAsync,
     isCancelling: cancelMutation.isPending,
     returnOrder: returnMutation.mutateAsync,

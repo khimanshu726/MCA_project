@@ -19,15 +19,16 @@ export const getOrCreateCart = async (customerId) => {
   }
 };
 
-export const addItem = async (customerId, { productId, quantity, priceAtAdd }) => {
+/** `toOrderable` turns the line's new total into one the product is sold in. */
+export const addItem = async (customerId, { productId, quantity, priceAtAdd, toOrderable = (total) => total }) => {
   const cart = await getOrCreateCart(customerId);
   const existing = cart.items.find((item) => item.productId === productId);
 
   if (existing) {
-    existing.quantity += quantity;
+    existing.quantity = toOrderable(existing.quantity + quantity);
     existing.priceAtAdd = priceAtAdd;
   } else {
-    cart.items.push({ productId, quantity, priceAtAdd, savedForLater: false });
+    cart.items.push({ productId, quantity: toOrderable(quantity), priceAtAdd, savedForLater: false });
   }
 
   await cart.save();

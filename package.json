@@ -45,8 +45,7 @@
     "jsonwebtoken": "^9.0.3",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.23.0",
-    "mongodb-memory-server": "^10.2.0",
-    "mongoose": "^9.5.0",
+    "mongoose": "^9.13.6",
     "multer": "^2.1.1",
     "razorpay": "^2.9.6",
     "react": "^19.1.0",
@@ -67,12 +66,18 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
     "jsdom": "^29.0.2",
+    "mongodb-memory-server": "^12.0.0",
     "postcss": "^8.5.19",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "supertest": "^7.2.2",
     "tailwindcss": "^4.3.2",
     "vite": "^7.0.0",
     "vitest": "^4.1.4"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "7.0.24"
+    }
   },
   "overrides": {
     "@firebase/firestore": {

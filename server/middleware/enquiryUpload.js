@@ -20,4 +20,6 @@ export const uploadEnquirySampleFile = createLazyUploader({
   allowedTypes: ARTWORK_TYPES,
   typeLabel: "PDF, PNG, and JPG",
   maxBytes: 10 * 1024 * 1024,
+  // Samples can be unpublished exam papers: only the link in our email opens one.
+  isPrivate: true,
 });

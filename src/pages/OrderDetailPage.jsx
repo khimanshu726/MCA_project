@@ -4,6 +4,7 @@ import { Download, Mail, RotateCcw, ShoppingBag, XCircle } from "lucide-react";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import Dialog from "../components/ui/Dialog";
+import LoadError from "../components/ui/LoadError";
 import Toast from "../components/ui/Toast";
 import ResponsiveImage from "../components/ResponsiveImage";
 import { currencyFormatter } from "../components/ui/PriceDisplay";
@@ -28,7 +29,7 @@ const REFUND_NOTES = {
 function OrderDetailPage() {
   const { orderId } = useParams();
   const navigate = useNavigate();
-  const { order, isLoading, cancelOrder, isCancelling, returnOrder, isReturning } = useOrder(orderId);
+  const { order, isLoading, isError, refetch, isRefetching, cancelOrder, isCancelling, returnOrder, isReturning } = useOrder(orderId);
   const { addToCart } = useCart();
   const { toast, pushToast, dismiss } = useToast();
 
@@ -56,6 +57,17 @@ function OrderDetailPage() {
         <Seo title="Order details" path="/account/orders" noindex />
         <section className="section-panel">
           <div className="flex items-center justify-center py-24 text-sm text-ink-500">Loading order...</div>
+        </section>
+      </main>
+    );
+  }
+
+  if (isError) {
+    return (
+      <main className="page-stack">
+        <Seo title="Order details" path="/account/orders" noindex />
+        <section className="section-panel">
+          <LoadError what="this order" onRetry={refetch} isRetrying={isRefetching} />
         </section>
       </main>
     );

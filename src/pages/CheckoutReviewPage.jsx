@@ -58,6 +58,9 @@ function CheckoutReviewPage() {
     pricing: sourcePricing,
     isAuthenticated,
     isLoading,
+    isError,
+    refetch,
+    isRefetching,
     clearSource,
     applyCoupon,
     removeCoupon,
@@ -139,6 +142,15 @@ function CheckoutReviewPage() {
   const pricing = isPickup ? asPickupPricing(sourcePricing) : sourcePricing;
   const shipping = pricing.shipping;
   const effectiveAddress = addressState.effectiveAddress;
+
+  if (isError && !hasCompletedOrder) {
+    return (
+      <main className="page-stack">
+        <Seo title="Checkout" path="/checkout/review" noindex />
+        <LoadError what="your checkout" onRetry={refetch} isRetrying={isRefetching} />
+      </main>
+    );
+  }
 
   // Same race as CheckoutAddressPage: check the raw (synchronous) item
   // count for the guard, not purchasableCartItems, which depends on live
@@ -295,7 +307,7 @@ function CheckoutReviewPage() {
       pushToast({ type: "error", message: errorMessage });
 
       const errorCode = submitError.payload?.code;
-      if (errorCode === "OUT_OF_STOCK" || errorCode === "PRODUCT_NOT_FOUND" || errorCode === "COUPON_INVALID") {
+      if (errorCode === "OUT_OF_STOCK" || errorCode === "INVALID_QUANTITY" || errorCode === "PRODUCT_NOT_FOUND" || errorCode === "COUPON_INVALID") {
         queryClient.invalidateQueries({ queryKey: ["cart"] });
         queryClient.invalidateQueries({ queryKey: ["products"] });
       }

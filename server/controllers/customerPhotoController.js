@@ -4,7 +4,7 @@ import { unlink } from "node:fs/promises";
 import cloudinary from "../config/cloudinary.js";
 import { CustomerPhoto } from "../models/CustomerPhoto.js";
 import { Product } from "../models/Product.js";
-import { CUSTOMER_PHOTO_DISK_DIR } from "../middleware/customerPhotoUpload.js";
+import { PRIVATE_DISK_DIR } from "../config/uploadStorage.js";
 import { signPhotoLink, verifyPhotoLink } from "../services/customerPhotoLinks.js";
 
 const isCloudinaryFile = (file) => Boolean(file?.path && /^https?:\/\//i.test(file.path));
@@ -111,7 +111,7 @@ export const viewCustomerPhoto = async (req, res, next) => {
     }
 
     if (photo.isPrivate && photo.storage === "disk") {
-      const dir = path.resolve(process.cwd(), CUSTOMER_PHOTO_DISK_DIR);
+      const dir = path.resolve(process.cwd(), PRIVATE_DISK_DIR);
       const file = path.resolve(dir, photo.storageId);
       if (!file.startsWith(dir + path.sep)) {
         return res.status(404).json({ message: "Photo not found." });

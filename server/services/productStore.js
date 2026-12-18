@@ -3,7 +3,7 @@ import { Product } from "../models/Product.js";
 import { Collection } from "../models/Collection.js";
 import { nextProductCode } from "./productCodes.js";
 import { escapeRegExp } from "../utils/escapeRegExp.js";
-import { expandSearchTerms } from "../utils/searchSynonyms.js";
+import { correctSpelling, expandSearchTerms } from "../utils/searchSynonyms.js";
 
 // The only fields an admin edit may write. `id`, `slug`, `source`, and the
 // timestamps are deliberately absent: id/slug are identity, source records how
@@ -74,7 +74,7 @@ const SORT_ORDERS = {
 };
 export const resolveProductSort = (sort) => SORT_ORDERS[sort] || SORT_ORDERS.featured;
 
-export const listProducts = async ({
+const findProducts = async ({
   category,
   q,
   status,
@@ -181,6 +181,18 @@ export const listProducts = async ({
     page: safePage,
     limit: safeLimit,
   };
+};
+
+/** Products matching the filters; a search that finds nothing is tried again with its spelling corrected. */
+export const listProducts = async (filters = {}) => {
+  const result = await findProducts(filters);
+  if (result.total > 0 || !filters.q) return result;
+
+  const texts = await Promise.all(
+    ["name", "category", "designType"].map((field) => Product.distinct(field, { status: "active" })),
+  );
+  const corrected = correctSpelling(String(filters.q).slice(0, 100), texts.flat());
+  return corrected ? findProducts({ ...filters, q: corrected }) : result;
 };
 
 // By id, or by the readable slug used in product page addresses.

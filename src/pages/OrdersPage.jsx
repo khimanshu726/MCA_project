@@ -5,6 +5,7 @@ import ResponsiveImage from "../components/ResponsiveImage";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
+import LoadError from "../components/ui/LoadError";
 import ListSkeleton from "../components/ui/ListSkeleton";
 import { currencyFormatter } from "../components/ui/PriceDisplay";
 import { useOrders } from "../hooks/useOrders";
@@ -184,7 +185,7 @@ function OrderRow({ order, productsById }) {
 }
 
 function OrdersPage() {
-  const { orders, isLoading } = useOrders();
+  const { orders, isLoading, isError, refetch, isRefetching } = useOrders();
 
   // One product request for every order's thumbnails, not one per order.
   const productIds = useMemo(
@@ -224,6 +225,8 @@ function OrdersPage() {
 
         {isLoading ? (
           <ListSkeleton count={3} rowClassName="h-[76px]" />
+        ) : isError ? (
+          <LoadError what="your orders" onRetry={refetch} isRetrying={isRefetching} />
         ) : orders.length === 0 ? (
           <EmptyState
             icon={Package}

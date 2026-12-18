@@ -73,6 +73,18 @@ export const snapQuantity = (quantity, { min = 1, max = Infinity, step = 1 } = {
   return Math.min(snapped, Math.max(floor, ceiling));
 };
 
+/**
+ * Why a product can't be ordered in this quantity, or "" if it can: fewer than
+ * its minimum, or between two steps. Stock is a separate question.
+ */
+export const orderQuantityProblem = (product, quantity) => {
+  const min = getMinimumOrderQty(product);
+  const step = getQuantityStep(product);
+  if (quantity < min) return `${product.name} has a minimum order of ${min}.`;
+  if ((quantity - min) % step !== 0) return `${product.name} is sold in steps of ${step}, starting at ${min}.`;
+  return "";
+};
+
 export const isProductLowStock = (product) =>
   Boolean(product) && !isProductOutOfStock(product) && Number(product.stock) <= LOW_STOCK_THRESHOLD;
 

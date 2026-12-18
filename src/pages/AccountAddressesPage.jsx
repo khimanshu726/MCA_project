@@ -5,6 +5,7 @@ import AddressForm from "../components/AddressForm";
 import AddressList from "../components/AddressList";
 import Button from "../components/ui/Button";
 import ListSkeleton from "../components/ui/ListSkeleton";
+import LoadError from "../components/ui/LoadError";
 import { useUserAuth } from "../context/UserAuthContext";
 import { useAddressManager } from "../hooks/useAddressManager";
 import Seo from "../components/Seo";
@@ -70,6 +71,8 @@ function AccountAddressesPage() {
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
           {manager.isLoading ? (
             <ListSkeleton count={2} rowClassName="h-28" />
+          ) : manager.isError ? (
+            <LoadError what="your addresses" onRetry={manager.refetch} isRetrying={manager.isRefetching} />
           ) : (
             <AddressList
               addresses={manager.savedAddresses}

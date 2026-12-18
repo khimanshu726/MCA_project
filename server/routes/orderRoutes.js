@@ -15,6 +15,7 @@ import {
 import { requireVerifiedEmail } from "../middleware/requireVerifiedEmail.js";
 import { uploadOrderDesignFile } from "../middleware/orderUpload.js";
 import { rejectFileWhenStorageNotDurable } from "../config/uploadStorage.js";
+import { orderLimiter } from "../middleware/rateLimits.js";
 
 const router = Router();
 
@@ -24,6 +25,8 @@ const router = Router();
 // social/OTP providers pass through — see the middleware).
 router.post(
   "/",
+  // Before the upload, so a flood is turned away without storing its files.
+  orderLimiter,
   uploadOrderDesignFile,
   rejectFileWhenStorageNotDurable,
   optionalAuthenticateCustomer,

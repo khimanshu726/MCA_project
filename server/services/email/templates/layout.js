@@ -83,18 +83,31 @@ export const orderItemsTable = (order) => {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>`;
 };
 
-/** Price breakdown, ending in a bold total. */
-export const totalsBlock = (order) => {
-  const rows = [
+/**
+ * The price breakdown as [label, amount or text] lines that add up to the
+ * total. The stored subtotal already has the product discount taken off, so
+ * the discount is shown coming off the MRP, above the subtotal.
+ */
+export const totalsRows = (order) =>
+  [
+    ...(order.discountTotal > 0
+      ? [
+          ["MRP total", order.subtotal + order.discountTotal],
+          ["Discount", -order.discountTotal],
+        ]
+      : []),
     ["Subtotal", order.subtotal],
-    order.discountTotal > 0 ? [`Discount${order.couponCode ? ` (${order.couponCode})` : ""}`, -order.discountTotal] : null,
+    order.couponDiscount > 0 ? [`Coupon (${order.couponCode})`, -order.couponDiscount] : null,
     order.platformFee > 0 ? ["Platform fee", order.platformFee] : null,
     order.taxAmount > 0 ? ["Tax", order.taxAmount] : null,
     order.deliveryMethod === "pickup"
       ? ["Pickup from our shop", "Free"]
       : ["Shipping", order.shippingCharge > 0 ? formatMoney(order.shippingCharge) : "Free"],
   ].filter(Boolean);
-  const html = rows
+
+/** Price breakdown, ending in a bold total. */
+export const totalsBlock = (order) => {
+  const html = totalsRows(order)
     .map(
       ([label, value]) =>
         `<tr><td style="padding:4px 0;color:${BRAND.muted};font-size:14px;">${escapeHtml(label)}</td><td style="padding:4px 0;text-align:right;color:${BRAND.text};font-size:14px;white-space:nowrap;">${typeof value === "number" ? formatMoney(value) : escapeHtml(value)}</td></tr>`,

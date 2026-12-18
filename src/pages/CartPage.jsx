@@ -11,6 +11,7 @@ import RecentlyViewed from "../components/cart/RecentlyViewed";
 import SelectAllBar from "../components/cart/SelectAllBar";
 import YouMayAlsoLike from "../components/cart/YouMayAlsoLike";
 import Dialog from "../components/ui/Dialog";
+import LoadError from "../components/ui/LoadError";
 import Toast from "../components/ui/Toast";
 import Button from "../components/ui/Button";
 import { useCart } from "../hooks/useCart";
@@ -26,6 +27,9 @@ function CartPage() {
     pricing,
     couponError,
     isLoading,
+    isError,
+    refetch,
+    isRefetching,
     isApplyingCoupon,
     pendingQuantityProductId,
     isAuthenticated,
@@ -163,6 +167,8 @@ function CartPage() {
           <div className="flex flex-col gap-4">
             {isLoading ? (
               <CartSkeleton />
+            ) : isError ? (
+              <LoadError what="your cart" onRetry={refetch} isRetrying={isRefetching} />
             ) : items.length === 0 ? (
               <EmptyCartState />
             ) : (
