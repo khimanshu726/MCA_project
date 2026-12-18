@@ -339,38 +339,45 @@ export const ensureCatalogBatch = async ({ batchId = CATALOG_BATCH_ID, products 
 };
 
 /**
- * Better pictures for products the owner added in the admin, on request.
- * `was` is part of the old first picture's address.
+ * One-time changes the owner asked for, to products added in the admin.
+ * `applies` checks the product still is as it was when they asked. Never
+ * change a `marker` that has gone live: it is how a done change is known.
  */
-export const PICTURE_UPDATES = [
+export const PRODUCT_UPDATES = [
   {
-    id: "register-pictures-2026-12",
+    marker: "picture-update:register-pictures-2026-12",
     productId: "530c5d49-7f94-4079-9740-7e66544105ed",
-    was: "_notebook_",
-    images: ["/images/catalog/office-register.jpg", "/images/catalog/office-register-inside.jpg"],
+    applies: (product) => Boolean(product.images?.[0]?.includes("_notebook_")),
+    set: { images: ["/images/catalog/office-register.jpg", "/images/catalog/office-register-inside.jpg"] },
+  },
+  {
+    // Lord Ganesha A3 Framed Artwork: the other framed gods are Photo Gifts, Devotional.
+    marker: "product-update:ganesha-category-2026-12",
+    productId: "ebf34a35-8bdb-4c17-927f-c83f500e42bf",
+    applies: (product) => product.category === "Visiting Cards",
+    set: { category: "Photo Gifts", designType: "Devotional" },
   },
 ];
 
 /**
- * Swaps those pictures once. A Counter row marks each as done, and a product
- * whose pictures the owner has since changed is left alone, so this never
- * undoes an edit made in the admin.
+ * Makes those changes once. A Counter row marks each as done, and a product
+ * the owner has since changed is left alone, so this never undoes an edit
+ * made in the admin.
  */
-export const applyPictureUpdates = async (updates = PICTURE_UPDATES) => {
-  let picturesUpdated = 0;
-  for (const update of updates) {
-    const marker = `picture-update:${update.id}`;
+export const applyProductUpdates = async (updates = PRODUCT_UPDATES) => {
+  let productsUpdated = 0;
+  for (const { marker, productId, applies, set } of updates) {
     if (await Counter.exists({ _id: marker })) continue;
 
-    const product = await Product.findOne({ id: update.productId });
-    if (product?.images?.[0]?.includes(update.was)) {
-      await Product.updateOne({ id: product.id }, { $set: { images: update.images } });
-      picturesUpdated += 1;
-      console.log(`[seed:pictures] new pictures for ${product.name}`);
+    const product = await Product.findOne({ id: productId }).lean();
+    if (product && applies(product)) {
+      await Product.updateOne({ id: productId }, { $set: set });
+      productsUpdated += 1;
+      console.log(`[seed:update] ${product.name}: changed ${Object.keys(set).join(", ")}`);
     }
     await Counter.updateOne({ _id: marker }, { $set: { seq: 1 } }, { upsert: true });
   }
-  return { picturesUpdated };
+  return { productsUpdated };
 };
 
 /** Runs every catalogue batch (each one once), adding up what was added. */
@@ -392,8 +399,8 @@ export const ensureProductsSeeded = async () => {
       const options = await backfillInstitutionalOptions();
       const repair = await repairUnsellableSeedStock();
       const batch = await ensureCatalogBatches();
-      const pictures = await applyPictureUpdates();
-      return { seeded: false, ...added, ...options, ...repair, ...batch, ...pictures };
+      const updates = await applyProductUpdates();
+      return { seeded: false, ...added, ...options, ...repair, ...batch, ...updates };
     } catch (error) {
       // Never fatal. startServer() exits the process if this rejects, and
       // taking the whole storefront down over a stock-tidying task would be a

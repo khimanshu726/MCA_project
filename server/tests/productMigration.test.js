@@ -3,8 +3,8 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { Product } from "../models/Product.js";
 import {
-  PICTURE_UPDATES,
-  applyPictureUpdates,
+  PRODUCT_UPDATES,
+  applyProductUpdates,
   ensureCatalogBatch,
   ensureCatalogBatches,
   ensureProductsSeeded,
@@ -417,8 +417,8 @@ describe("migrateLegacyProducts re-run", () => {
   });
 });
 
-describe("picture updates", () => {
-  const [register] = PICTURE_UPDATES;
+describe("one-time product updates", () => {
+  const [register, ganesha] = PRODUCT_UPDATES;
   const OLD = ["https://res.cloudinary.com/x/1_notebook_back.png", "https://res.cloudinary.com/x/2_notebook_front.png"];
   const addRegister = (images) =>
     Product.create({ id: register.productId, name: "Register", description: "400 pages", category: "Stationery", images, price: 178, mrp: 279, stock: 5000 });
@@ -427,31 +427,45 @@ describe("picture updates", () => {
   it("swaps the register's pictures at startup and changes nothing else", async () => {
     await addRegister(OLD);
 
-    expect(await ensureProductsSeeded()).toMatchObject({ seeded: false, picturesUpdated: 1 });
+    expect(await ensureProductsSeeded()).toMatchObject({ seeded: false, productsUpdated: 1 });
 
-    expect(await current()).toMatchObject({ images: register.images, price: 178, mrp: 279, stock: 5000 });
+    expect(await current()).toMatchObject({ images: register.set.images, price: 178, mrp: 279, stock: 5000 });
   });
 
   it("runs once, so going back to the old pictures in the admin sticks", async () => {
     await addRegister(OLD);
-    await applyPictureUpdates();
+    await applyProductUpdates();
     await Product.updateOne({ id: register.productId }, { images: OLD });
 
-    expect(await applyPictureUpdates()).toEqual({ picturesUpdated: 0 });
+    expect(await applyProductUpdates()).toEqual({ productsUpdated: 0 });
     expect((await current()).images).toEqual(OLD);
   });
 
   it("leaves pictures the owner has already changed", async () => {
     await addRegister(["https://res.cloudinary.com/x/my-own-photo.png"]);
 
-    expect(await applyPictureUpdates()).toEqual({ picturesUpdated: 0 });
+    expect(await applyProductUpdates()).toEqual({ productsUpdated: 0 });
     expect((await current()).images).toEqual(["https://res.cloudinary.com/x/my-own-photo.png"]);
+  });
+
+  it("moves the Ganesha artwork out of Visiting Cards and leaves real cards there", async () => {
+    const add = (id, name) =>
+      Product.create({ id, name, description: name, category: "Visiting Cards", images: ["/x.jpg"], price: 650, mrp: 1500, stock: 15 });
+    await add(ganesha.productId, "Lord Ganesha A3 Framed Artwork");
+    await add("matte-visiting-cards", "Matte Visiting Cards");
+
+    expect(await applyProductUpdates()).toEqual({ productsUpdated: 1 });
+
+    expect(await Product.findOne({ id: ganesha.productId }).lean()).toMatchObject({ designType: "Devotional", price: 650, stock: 15 });
+    const category = async (id) => (await Product.findOne({ id }).lean()).category;
+    expect(await category(ganesha.productId)).toBe("Photo Gifts");
+    expect(await category("matte-visiting-cards")).toBe("Visiting Cards");
   });
 
   it("points at pictures that are in the repo", async () => {
     const { access } = await import("node:fs/promises");
-    for (const update of PICTURE_UPDATES) {
-      for (const image of update.images) await expect(access(`public${image}`)).resolves.toBeUndefined();
+    for (const update of PRODUCT_UPDATES) {
+      for (const image of update.set.images || []) await expect(access(`public${image}`)).resolves.toBeUndefined();
     }
   });
 });
