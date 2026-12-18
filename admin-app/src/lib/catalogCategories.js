@@ -3,6 +3,7 @@
 // strings. Shared by the product and collection forms.
 export const CATEGORY_OPTIONS = [
   "Visiting Cards",
+  "Business Stationery",
   "Banners",
   "Invitations",
   "Wedding Cards",

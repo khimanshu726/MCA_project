@@ -626,7 +626,249 @@ const CERTIFICATES = [
   },
 ];
 
+const BILL_BOOKS = [
+  {
+    id: "bill-tax-invoice",
+    label: "Tax invoice",
+    background: "#ffffff",
+    elements: [
+      text("GSTIN: your GST number", 0.27, 0.055, 0.016, { w: 0.42, align: "left", color: NAVY }),
+      text("Mob: 90000 12345", 0.73, 0.055, 0.016, { w: 0.42, align: "right", color: NAVY }),
+      text("Your Shop Name", 0.5, 0.11, 0.05, { w: 0.88, font: serif, weight: 700, color: NAVY }),
+      text("What you sell · Your address, Purnia, Bihar 854301", 0.5, 0.155, 0.016, { w: 0.88, color: GREY }),
+      rect(0.5, 0.2, 0.32, 0.034, NAVY),
+      text("TAX INVOICE", 0.5, 0.2, 0.019, { w: 0.3, weight: 700, color: "#ffffff" }),
+      text("No.", 0.14, 0.25, 0.018, { w: 0.16, align: "left", color: NAVY }),
+      text("Date ____________", 0.76, 0.25, 0.018, { w: 0.36, align: "right", color: NAVY }),
+      text("M/s", 0.14, 0.295, 0.018, { w: 0.16, align: "left", color: NAVY }),
+      line(0.54, 0.305, 0.8, GREY, 0.0015),
+      // The table: outline, heading row, column lines, total row.
+      line(0.5, 0.335, 0.88, NAVY, 0.002),
+      line(0.5, 0.38, 0.88, NAVY, 0.002),
+      line(0.5, 0.765, 0.88, NAVY, 0.002),
+      line(0.5, 0.815, 0.88, NAVY, 0.002),
+      ...[0.06, 0.14, 0.56, 0.67, 0.79, 0.94].map((x) => rect(x, 0.575, 0.003, 0.48, NAVY)),
+      text("#", 0.1, 0.358, 0.016, { w: 0.07, weight: 700, color: NAVY }),
+      text("Particulars", 0.35, 0.358, 0.016, { w: 0.4, weight: 700, color: NAVY }),
+      text("Qty", 0.615, 0.358, 0.016, { w: 0.1, weight: 700, color: NAVY }),
+      text("Rate", 0.73, 0.358, 0.016, { w: 0.11, weight: 700, color: NAVY }),
+      text("Amount", 0.865, 0.358, 0.016, { w: 0.14, weight: 700, color: NAVY }),
+      text("Total", 0.35, 0.79, 0.018, { w: 0.4, align: "right", weight: 700, color: NAVY }),
+      text("Goods once sold will not be taken back.", 0.27, 0.85, 0.013, { w: 0.42, align: "left", color: GREY }),
+      text("For Your Shop Name", 0.73, 0.85, 0.016, { w: 0.42, align: "right", weight: 700, color: NAVY }),
+      text("Authorised signatory", 0.73, 0.935, 0.013, { w: 0.42, align: "right", color: GREY }),
+    ],
+  },  {
+    id: "bill-cash-memo",
+    label: "Cash memo",
+    background: "#ffffff",
+    elements: [
+      ...frame(0.035, MAROON, 0.003),
+      text("CASH MEMO", 0.5, 0.075, 0.02, { w: 0.5, weight: 700, color: MAROON }),
+      text("Your Shop Name", 0.5, 0.125, 0.052, { w: 0.84, font: serif, weight: 700, color: MAROON }),
+      text("Your address, Purnia  ·  +91 90000 12345", 0.5, 0.17, 0.016, { w: 0.84, color: GREY }),
+      line(0.5, 0.2, 0.84, MAROON, 0.002),
+      text("No.", 0.16, 0.235, 0.018, { w: 0.16, align: "left", color: INK }),
+      text("Date ____________", 0.74, 0.235, 0.018, { w: 0.36, align: "right", color: INK }),
+      text("Name", 0.16, 0.28, 0.018, { w: 0.16, align: "left", color: INK }),
+      line(0.57, 0.29, 0.7, GREY, 0.0015),
+      rect(0.5, 0.335, 0.84, 0.036, MAROON),
+      text("Particulars", 0.34, 0.335, 0.017, { w: 0.48, weight: 700, color: "#ffffff" }),
+      text("Amount ₹", 0.79, 0.335, 0.017, { w: 0.24, weight: 700, color: "#ffffff" }),
+      ...[0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75].map((y) => line(0.5, y, 0.84, "#d9c7c9", 0.0012)),
+      rect(0.66, 0.552, 0.003, 0.4, MAROON),
+      text("Total", 0.5, 0.785, 0.02, { w: 0.26, align: "right", weight: 700, color: MAROON }),
+      line(0.5, 0.815, 0.84, MAROON, 0.002),
+      text("Thank you, visit again", 0.28, 0.9, 0.016, { w: 0.4, align: "left", italic: true, color: GREY }),
+      text("Signature", 0.74, 0.92, 0.015, { w: 0.36, align: "right", color: GREY }),
+    ],
+  },
+];
+
+const CHALLAN = {
+  id: "bill-delivery-challan",
+  label: "Delivery challan",
+  background: "#ffffff",
+  elements: [
+    rect(0.5, 0.0, 1.05, 0.06, BRAND),
+    text("Your Business Name", 0.5, 0.085, 0.046, { w: 0.88, font: serif, weight: 700, color: BRAND }),
+    text("Your address, Purnia, Bihar  ·  +91 90000 12345", 0.5, 0.13, 0.016, { w: 0.88, color: GREY }),
+    rect(0.5, 0.175, 0.46, 0.036, BRAND),
+    text("DELIVERY CHALLAN", 0.5, 0.175, 0.02, { w: 0.44, weight: 700, color: "#ffffff" }),
+    text("No.", 0.14, 0.225, 0.018, { w: 0.16, align: "left", color: INK }),
+    text("Date ____________", 0.76, 0.225, 0.018, { w: 0.36, align: "right", color: INK }),
+    text("To", 0.14, 0.27, 0.018, { w: 0.16, align: "left", color: INK }),
+    line(0.54, 0.28, 0.8, GREY, 0.0015),
+    text("Vehicle no.", 0.17, 0.315, 0.018, { w: 0.22, align: "left", color: INK }),
+    line(0.6, 0.325, 0.68, GREY, 0.0015),
+    line(0.5, 0.355, 0.88, BRAND, 0.002),
+    line(0.5, 0.4, 0.88, BRAND, 0.002),
+    line(0.5, 0.8, 0.88, BRAND, 0.002),
+    ...[0.06, 0.14, 0.7, 0.94].map((x) => rect(x, 0.5775, 0.003, 0.445, BRAND)),
+    text("#", 0.1, 0.378, 0.016, { w: 0.07, weight: 700, color: BRAND }),
+    text("Goods", 0.42, 0.378, 0.016, { w: 0.5, weight: 700, color: BRAND }),
+    text("Quantity", 0.82, 0.378, 0.016, { w: 0.22, weight: 700, color: BRAND }),
+    text("Received the above goods in good condition.", 0.5, 0.83, 0.014, { w: 0.88, align: "left", color: GREY }),
+    line(0.21, 0.92, 0.3, GREY, 0.0015),
+    line(0.79, 0.92, 0.3, GREY, 0.0015),
+    text("Receiver's signature", 0.21, 0.942, 0.013, { w: 0.3, color: GREY }),
+    text("For Your Business Name", 0.79, 0.942, 0.013, { w: 0.3, color: GREY }),
+  ],
+};
+
+/** A numbered slip with lines to fill in: receipts and vouchers differ only in their words. */
+const slip = (id, label, title, colour, [who, sum, why], signature) => ({
+  id,
+  label,
+  background: "#ffffff",
+  elements: [
+    text("Your Business Name", 0.36, 0.11, 0.075, {
+      w: 0.6,
+      align: "left",
+      font: serif,
+      weight: 700,
+      color: colour,
+    }),
+    text("Your address, Purnia  ·  +91 90000 12345", 0.36, 0.19, 0.032, { w: 0.6, align: "left", color: GREY }),
+    rect(0.81, 0.12, 0.26, 0.085, colour),
+    text(title, 0.81, 0.12, 0.042, { w: 0.25, weight: 700, color: "#ffffff" }),
+    line(0.5, 0.245, 0.88, colour, 0.004),
+    text("No.", 0.14, 0.32, 0.04, { w: 0.16, align: "left", color: INK }),
+    text("Date ____________", 0.76, 0.32, 0.04, { w: 0.36, align: "right", color: INK }),
+    ...[who, sum, why].flatMap((name, i) => [
+      text(name, 0.2, 0.42 + i * 0.1, 0.038, { w: 0.28, align: "left", color: INK }),
+      line(0.64, 0.44 + i * 0.1, 0.6, GREY, 0.003),
+    ]),
+    ...[0.745, 0.895].map((y) => rect(0.2, y, 0.28, 0.005, colour)),
+    ...[0.06, 0.34].map((x) => rect(x, 0.82, 0.0035, 0.155, colour)),
+    text("₹", 0.1, 0.82, 0.07, { w: 0.07, weight: 700, color: INK }),
+    line(0.78, 0.86, 0.32, GREY, 0.003),
+    text(signature, 0.78, 0.9, 0.03, { w: 0.32, color: GREY }),
+  ],
+});
+
+const RECEIPTS = [
+  slip("receipt-cash", "Cash receipt", "RECEIPT", MAROON, ["Received from", "Rupees (in words)", "Towards"], "Receiver's signature"),
+  slip("receipt-voucher", "Payment voucher", "VOUCHER", NAVY, ["Paid to", "Rupees (in words)", "On account of"], "Approved by"),
+];
+
+const NOTEPADS = [
+  {
+    id: "notepad-ruled",
+    label: "Ruled",
+    background: "#ffffff",
+    elements: [
+      text("Your Business Name", 0.5, 0.075, 0.042, { w: 0.86, align: "left", font: serif, weight: 700, color: MAROON }),
+      text("What you do, in a few words", 0.5, 0.115, 0.018, { w: 0.86, align: "left", color: GREY }),
+      line(0.5, 0.145, 0.86, MAROON, 0.003),
+      ...Array.from({ length: 16 }, (_, i) => line(0.5, 0.22 + i * 0.042, 0.86, "#c9ced4", 0.0012)),
+      rect(0.5, 0.975, 1.05, 0.07, MAROON),
+      text("+91 90000 12345  ·  Your address, Purnia", 0.5, 0.955, 0.016, { w: 0.86, color: "#ffffff" }),
+    ],
+  },
+  {
+    id: "notepad-plain",
+    label: "Plain",
+    background: CREAM,
+    elements: [
+      rect(0.5, 0.0, 1.05, 0.07, TEAL),
+      text("NOTES", 0.5, 0.085, 0.026, { w: 0.86, weight: 700, spacing: 6, color: TEAL }),
+      text("Your Business Name", 0.5, 0.9, 0.03, { w: 0.86, font: serif, weight: 700, color: TEAL }),
+      text("+91 90000 12345  ·  Purnia, Bihar", 0.5, 0.935, 0.016, { w: 0.86, color: GREY }),
+    ],
+  },
+];
+
+const ADDRESS_LABELS = [
+  {
+    id: "label-stamp",
+    label: "Stamp style",
+    background: CREAM,
+    elements: [
+      ...frame(0.075, TEAL, 0.01),
+      text("Your Business Name", 0.5, 0.19, 0.095, { w: 0.78, font: serif, weight: 700, color: TEAL }),
+      text("Your address, Purnia 854301", 0.5, 0.29, 0.045, { w: 0.78, color: GREY }),
+      line(0.5, 0.355, 0.78, TEAL, 0.006),
+      text("TO", 0.17, 0.44, 0.06, { w: 0.12, align: "left", weight: 700, color: GOLD }),
+      ...[0.48, 0.59, 0.7].map((y) => line(0.56, y, 0.64, GREY, 0.005)),
+      rect(0.5, 0.82, 0.78, 0.1, TEAL),
+      text("HANDLE WITH CARE", 0.5, 0.82, 0.05, { w: 0.74, weight: 700, spacing: 3, color: "#ffffff" }),
+    ],
+  },
+  {
+    id: "label-from-to",
+    label: "From and To",
+    background: "#ffffff",
+    elements: [
+      rect(0.0, 0.5, 0.1, 1.08, BRAND),
+      text("FROM", 0.22, 0.14, 0.05, { w: 0.22, align: "left", weight: 700, color: BRAND }),
+      text("Your Business Name, Purnia 854301", 0.53, 0.23, 0.052, { w: 0.84, align: "left", color: INK }),
+      text("+91 90000 12345", 0.53, 0.32, 0.048, { w: 0.84, align: "left", color: GREY }),
+      line(0.53, 0.4, 0.84, "#d8d2c4", 0.006),
+      text("TO", 0.22, 0.49, 0.05, { w: 0.22, align: "left", weight: 700, color: BRAND }),
+      ...[0.61, 0.73, 0.85].map((y) => line(0.53, y, 0.84, GREY, 0.005)),
+    ],
+  },
+];
+
+const EMPLOYEE_ID = {
+  id: "id-employee",
+  label: "Employee ID",
+  background: "#ffffff",
+  elements: [
+    rect(0.5, 0.17, 1.08, 0.38, NAVY),
+    text("Your Business Name", 0.5, 0.075, 0.042, { w: 0.9, weight: 700, color: "#ffffff" }),
+    ellipse(0.5, 0.3, 0.44, undefined, "#e6e9ee"),
+    text("PHOTO", 0.5, 0.3, 0.03, { w: 0.4, spacing: 2, color: GREY }),
+    text("Employee Name", 0.5, 0.54, 0.05, { w: 0.92, font: serif, weight: 700, color: INK }),
+    text("Job title", 0.5, 0.61, 0.033, { w: 0.92, color: NAVY }),
+    line(0.5, 0.66, 0.5, GOLD, 0.004),
+    text("ID  EMP-0001", 0.5, 0.72, 0.03, { w: 0.92, color: INK }),
+    text("Blood group  O+", 0.5, 0.77, 0.03, { w: 0.92, color: INK }),
+    text("+91 90000 12345", 0.5, 0.82, 0.03, { w: 0.92, color: INK }),
+    rect(0.5, 0.97, 1.08, 0.1, NAVY),
+  ],
+};
+
+const BUSINESS_FOLDER = {
+  id: "folder-business",
+  label: "Business",
+  background: TEAL,
+  elements: [
+    rect(0.19, 0.14, 0.16, 0.12, "#ffffff"),
+    text("Y", 0.19, 0.14, 0.07, { w: 0.14, font: serif, weight: 700, color: TEAL }),
+    text("Your Business Name", 0.5, 0.27, 0.045, { w: 0.78, align: "left", font: serif, weight: 700, color: "#ffffff" }),
+    text("What you do, in a few words", 0.5, 0.32, 0.02, { w: 0.78, align: "left", color: "#d5e6e8" }),
+    line(0.2, 0.36, 0.18, GOLD, 0.004),
+    text("Your address, Purnia  ·  +91 90000 12345", 0.5, 0.92, 0.018, { w: 0.78, align: "left", color: "#d5e6e8" }),
+  ],
+};
+
 const DOCUMENTS = [
+  {
+    id: "doc-business-letterhead",
+    label: "Business letterhead",
+    background: "#ffffff",
+    elements: [
+      rect(0.12, 0.07, 0.11, 0.078, TEAL),
+      text("Y", 0.12, 0.07, 0.042, { w: 0.1, font: serif, weight: 700, color: "#ffffff" }),
+      text("Your Business Name", 0.565, 0.058, 0.032, {
+        w: 0.72,
+        align: "left",
+        font: serif,
+        weight: 700,
+        color: TEAL,
+      }),
+      text("What you do, in a few words", 0.565, 0.09, 0.016, { w: 0.72, align: "left", color: GREY }),
+      line(0.5, 0.13, 0.86, TEAL, 0.002),
+      text("Date: ____________", 0.78, 0.165, 0.015, { w: 0.3, align: "right", color: GREY }),
+      rect(0.5, 0.965, 1.04, 0.05, TEAL),
+      text("Your address, Purnia, Bihar  ·  +91 90000 12345  ·  GSTIN", 0.5, 0.965, 0.014, {
+        w: 0.9,
+        color: "#ffffff",
+      }),
+    ],
+  },
   {
     id: "doc-letterhead",
     label: "Letterhead",
@@ -1944,14 +2186,18 @@ const LIBRARY = {
   banners: BANNERS,
   "a5-cover": COVERS,
   stationery: COVERS,
-  folder: [EXAM_FOLDER, COVERS[0]],
+  folder: [EXAM_FOLDER, BUSINESS_FOLDER, COVERS[0]],
   certificate: CERTIFICATES,
   "a4-document": DOCUMENTS,
+  "bill-book": [...BILL_BOOKS, CHALLAN],
+  "receipt-book": RECEIPTS,
+  notepad: NOTEPADS,
+  "address-label": ADDRESS_LABELS,
   "custom-print": DOCUMENTS,
   "wall-art": WALL_ART,
   "clothing-merchandise": TSHIRTS,
   "photo-gifts": MUGS,
-  "id-card": [...ID_CARDS, STAFF_ID],
+  "id-card": [...ID_CARDS, STAFF_ID, EMPLOYEE_ID],
   "round-sticker": [...STICKERS, HANDMADE_STICKER],
   "apron-bib": APRONS,
   "bottle-wrap": BOTTLES,

@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { CATALOG_BATCHES, catalogAdditions, institutionAdditions } from "../catalogAdditions";
-import { categoryMenu, products } from "../data";
+import { CATALOG_BATCHES, catalogAdditions, institutionAdditions, stationeryAdditions } from "../catalogAdditions";
+import { categoryMenu, occasionListing, products } from "../data";
+import { CATEGORY_OPTIONS } from "../../admin-app/src/lib/catalogCategories";
+import { designsForTemplate } from "../customizer/designLibrary.js";
+import { getTemplateForProduct } from "../customizer/templates.js";
 import { validatePriceTiers } from "../utils/tierPricing";
 import { formatLeadTime } from "../utils/leadTime";
 
 const CATEGORIES = ["Visiting Cards", "Labels & Packaging", "Clothing & Merchandise"];
-const allAdditions = [...catalogAdditions, ...institutionAdditions];
+const allAdditions = [...catalogAdditions, ...institutionAdditions, ...stationeryAdditions];
 
 describe("catalogue additions", () => {
   it("gives each of the three categories at least 9 products, all in the header's categories", () => {
@@ -27,9 +30,32 @@ describe("catalogue additions", () => {
     expect(count).toBe(17);
   });
 
+  it("adds nine products under their own Business Stationery category", () => {
+    expect(stationeryAdditions.every((p) => p.category === "Business Stationery")).toBe(true);
+    expect(categoryMenu.map((item) => item.category)).toContain("Business Stationery");
+    expect(CATEGORY_OPTIONS).toContain("Business Stationery");
+    // Shop owners also look under these two occasions on the homepage.
+    for (const id of ["shop-opening", "corporate"]) {
+      expect(occasionListing(id).categories).toContain("Business Stationery");
+    }
+    // Each opens the right canvas in the studio, with a design to start from.
+    expect(Object.fromEntries(stationeryAdditions.map((p) => [p.name, getTemplateForProduct(p).id]))).toEqual({
+      "Bill Books": "bill-book",
+      "Business Letterheads": "a4-document",
+      "Receipt & Voucher Books": "receipt-book",
+      "Delivery Challan Books": "bill-book",
+      "Printed Business Envelopes": "envelope-dl",
+      "Printed File Folders": "folder",
+      "Branded Notepads": "notepad",
+      "Address Labels & Stickers": "address-label",
+      "Employee ID Cards with Lanyard": "id-card",
+    });
+    expect(stationeryAdditions.every((p) => designsForTemplate(getTemplateForProduct(p)).length > 1)).toBe(true);
+  });
+
   it("runs every batch, each with its own id", () => {
-    expect(CATALOG_BATCHES.map((b) => b.products.length)).toEqual([24, 12]);
-    expect(new Set(CATALOG_BATCHES.map((b) => b.id)).size).toBe(2);
+    expect(CATALOG_BATCHES.map((b) => b.products.length)).toEqual([24, 12, 9]);
+    expect(new Set(CATALOG_BATCHES.map((b) => b.id)).size).toBe(3);
   });
 
   it("uses unique ids and names that don't clash with the existing catalogue", () => {

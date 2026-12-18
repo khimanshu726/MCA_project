@@ -109,23 +109,24 @@ function SaveStatus({
     <span aria-live="polite" className={base}>
       {draftSavedAt ? (
         <>
-          {/* The words only on wide screens: below 1280px the bar has room
-              for the icon and the sign-in link, not both. */}
+          {/* The words only on very wide screens: on a 1280px laptop they
+              pushed Buy now off the edge and ran under the side switch. */}
           <Check size={13} className="text-sage-500" aria-hidden="true" />
-          <span className="hidden xl:inline">Saved on this device</span>
+          <span className="hidden 2xl:inline">Saved on this device</span>
         </>
       ) : (
         <>
           <Loader2 size={13} className="animate-spin" aria-hidden="true" />
-          <span className="hidden xl:inline">Saving on this device…</span>
+          <span className="hidden 2xl:inline">Saving on this device…</span>
         </>
       )}
       <button
         type="button"
         onClick={onSignIn}
+        title="Sign in with your phone to keep this design"
         className="font-semibold text-brand-600 underline"
       >
-        Sign in with your phone to keep it
+        Sign in to keep it
       </button>
     </span>
   );
@@ -194,7 +195,7 @@ function ProjectName({ value, onChange }) {
       type="button"
       onClick={() => setIsEditing(true)}
       title="Rename project"
-      className="max-w-44 truncate rounded-lg px-2 py-1 text-sm font-medium text-ink-900 transition-colors hover:bg-ink-100 max-sm:hidden xl:max-w-80"
+      className="max-w-44 truncate rounded-lg px-2 py-1 text-sm font-medium text-ink-900 transition-colors hover:bg-ink-100 max-sm:hidden 2xl:max-w-60"
     >
       {value}
     </button>

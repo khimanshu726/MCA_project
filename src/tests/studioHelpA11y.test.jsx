@@ -64,7 +64,7 @@ describe("help inside the studio", () => {
   it("offers a quick phone sign-in to keep a guest's design", () => {
     const onSignIn = vi.fn();
     render(<StudioAppBar {...appBarProps} onSignIn={onSignIn} />);
-    fireEvent.click(screen.getByRole("button", { name: "Sign in with your phone to keep it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign in to keep it" }));
     expect(onSignIn).toHaveBeenCalled();
   });
 });
