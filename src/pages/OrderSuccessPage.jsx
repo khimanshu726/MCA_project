@@ -9,6 +9,7 @@ import { useProducts } from "../hooks/useProducts";
 import { getCustomerOrder } from "../api/ordersApi";
 import { formatLeadTime } from "../utils/leadTime";
 import Seo from "../components/Seo";
+import LoadError from "../components/ui/LoadError";
 
 function OrderSuccessPage() {
   const { orderId: orderIdParam } = useParams();
@@ -17,7 +18,9 @@ function OrderSuccessPage() {
 
   const [order, setOrder] = useState(location.state?.order || null);
   const [isLoading, setIsLoading] = useState(!location.state?.order && Boolean(orderIdParam));
-  const [fetchFailed, setFetchFailed] = useState(false);
+  // "missing" (no such order) or "unreachable" (couldn't ask the server).
+  const [loadProblem, setLoadProblem] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
 
   // On a fresh checkout the order arrives via router state (no round trip
@@ -28,12 +31,13 @@ function OrderSuccessPage() {
 
     let isActive = true;
     setIsLoading(true);
+    setLoadProblem("");
     getCustomerOrder(orderIdParam, token)
       .then((data) => {
         if (isActive) setOrder(data.order);
       })
-      .catch(() => {
-        if (isActive) setFetchFailed(true);
+      .catch((error) => {
+        if (isActive) setLoadProblem(error?.status === 404 ? "missing" : "unreachable");
       })
       .finally(() => {
         if (isActive) setIsLoading(false);
@@ -42,7 +46,7 @@ function OrderSuccessPage() {
     return () => {
       isActive = false;
     };
-  }, [order, orderIdParam, token]);
+  }, [order, orderIdParam, token, attempt]);
 
   const lineItemProductIds = useMemo(() => (order?.lineItems || []).map((item) => item.productId), [order]);
   const { data: liveProductsData } = useProducts({ ids: lineItemProductIds });
@@ -79,7 +83,17 @@ function OrderSuccessPage() {
     );
   }
 
-  if (!order || fetchFailed) {
+  // Someone who just paid must not land on the home page as if nothing happened.
+  if (!order && loadProblem === "unreachable") {
+    return (
+      <main className="page-stack">
+        <Seo title="Order placed" path="/order-success" noindex />
+        <LoadError what="your order" onRetry={() => setAttempt((count) => count + 1)} />
+      </main>
+    );
+  }
+
+  if (!order) {
     return <Navigate to="/" replace />;
   }
 

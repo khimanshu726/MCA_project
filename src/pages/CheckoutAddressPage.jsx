@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import AddressManager from "../components/AddressManager";
 import Button from "../components/ui/Button";
+import LoadError from "../components/ui/LoadError";
 import { currencyFormatter } from "../components/ui/PriceDisplay";
 import CheckoutProgress from "../components/checkout/CheckoutProgress";
 import { useCheckout } from "../context/CheckoutContext";
@@ -12,7 +13,7 @@ import Seo from "../components/Seo";
 function CheckoutAddressPage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useUserAuth();
-  const { items, pricing, isLoading, isBuyNow, emptyRedirect } = useCheckoutSource();
+  const { items, pricing, isLoading, isError, refetch, isRefetching, isBuyNow, emptyRedirect } = useCheckoutSource();
   const { addressState, setAddressState } = useCheckout();
 
   const activeItems = useMemo(() => items.filter((item) => !item.savedForLater), [items]);
@@ -22,6 +23,15 @@ function CheckoutAddressPage() {
   );
 
   const handleAddressChange = useCallback((next) => setAddressState(next), [setAddressState]);
+
+  if (isError) {
+    return (
+      <main className="page-stack">
+        <Seo title="Checkout" path="/checkout/address" noindex />
+        <LoadError what="your checkout" onRetry={refetch} isRetrying={isRefetching} />
+      </main>
+    );
+  }
 
   // Checked against the raw (not-yet-enriched) item count, not
   // purchasableCount: on a hard refresh/direct nav, the live product data

@@ -7,6 +7,7 @@ export function useProduct(productId) {
     queryFn: () => getProduct(productId),
     enabled: Boolean(productId),
     select: (data) => data.product,
-    retry: false,
+    // A 404 is an answer; anything else may be a passing hiccup.
+    retry: (failures, error) => error?.status !== 404 && failures < 2,
   });
 }

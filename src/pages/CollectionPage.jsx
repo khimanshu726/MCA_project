@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import Seo from "../components/Seo";
 import ProductCard from "../components/ProductCard";
+import LoadError from "../components/ui/LoadError";
 import { useCollection } from "../hooks/useCollections";
 import { useProducts } from "../hooks/useProducts";
 
@@ -35,7 +36,13 @@ function CollectionPage() {
   const activeType = searchParams.get("type") ?? "All";
   const sort = searchParams.get("sort") ?? "featured";
 
-  const { data: collection, isLoading: isCollectionLoading, isError: isCollectionError } = useCollection(slug);
+  const {
+    data: collection,
+    isLoading: isCollectionLoading,
+    error: collectionError,
+    refetch: refetchCollection,
+    isFetching: isCollectionFetching,
+  } = useCollection(slug);
   const {
     data,
     isLoading: isProductsLoading,
@@ -74,7 +81,15 @@ function CollectionPage() {
     );
   }
 
-  if (isCollectionError || !collection) {
+  if (!collection && collectionError && collectionError.status !== 404) {
+    return (
+      <main className="page-stack">
+        <LoadError what="this collection" onRetry={refetchCollection} isRetrying={isCollectionFetching} />
+      </main>
+    );
+  }
+
+  if (!collection) {
     return (
       <main className="page-stack">
         <Seo title="Collection not found" path={`/collections/${slug}`} noindex />

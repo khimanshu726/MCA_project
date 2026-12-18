@@ -41,6 +41,9 @@ export function useCheckoutSource() {
         cartItems: buyNow.cartItems,
         pricing: buyNow.pricing,
         isLoading: buyNow.isLoading,
+        isError: buyNow.isError,
+        refetch: buyNow.refetch,
+        isRefetching: buyNow.isRefetching,
         isAuthenticated: cart.isAuthenticated,
 
         couponError: buyNow.couponError,
@@ -81,6 +84,9 @@ export function useCheckoutSource() {
       cartItems: cart.cartItems,
       pricing: cart.pricing,
       isLoading: cart.isLoading,
+      isError: cart.isError,
+      refetch: cart.refetch,
+      isRefetching: cart.isRefetching,
       isAuthenticated: cart.isAuthenticated,
 
       couponError: cart.couponError,

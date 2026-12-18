@@ -124,6 +124,8 @@ describe("checkout artwork durability guard", () => {
     const res = await placeOrder().attach("designFile", PNG_1X1, "artwork.png");
 
     expect(res.statusCode).toBe(201);
-    expect(res.body.order.uploadedFileURL).toMatch(/^\/uploads\/order-/);
+    const ref = res.body.order.uploadedFileURL;
+    expect(ref).toMatch(/^private:disk:order-/);
+    rmSync(path.resolve(process.cwd(), "private-uploads", ref.replace("private:disk:", "")));
   });
 });

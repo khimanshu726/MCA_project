@@ -4,6 +4,7 @@ import { Copy, Palette, Pencil, Trash2 } from "lucide-react";
 import Button from "../components/ui/Button";
 import Dialog from "../components/ui/Dialog";
 import EmptyState from "../components/ui/EmptyState";
+import LoadError from "../components/ui/LoadError";
 import Toast from "../components/ui/Toast";
 import { useDesigns } from "../hooks/useDesigns";
 import { useToast } from "../hooks/useToast";
@@ -20,7 +21,7 @@ const formatDate = (value) =>
 function MyDesignsPage() {
   const navigate = useNavigate();
   const { toast, pushToast, dismiss } = useToast();
-  const { designs, isLoading, duplicateDesign, deleteDesign, updateDesign } = useDesigns();
+  const { designs, isLoading, isError, refetch, isRefetching, duplicateDesign, deleteDesign, updateDesign } = useDesigns();
 
   const [pendingDelete, setPendingDelete] = useState(null);
   const [renamingId, setRenamingId] = useState(null);
@@ -85,6 +86,8 @@ function MyDesignsPage() {
               </li>
             ))}
           </ul>
+        ) : isError ? (
+          <LoadError what="your designs" onRetry={refetch} isRetrying={isRefetching} />
         ) : designs.length === 0 ? (
           <EmptyState
             icon={Palette}

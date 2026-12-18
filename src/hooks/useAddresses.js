@@ -49,6 +49,9 @@ export function useAddresses() {
   return {
     addresses: addressQuery.data?.addresses ?? [],
     isLoading: isAuthenticated ? addressQuery.isLoading : false,
+    isError: addressQuery.isError && !addressQuery.data,
+    refetch: addressQuery.refetch,
+    isRefetching: addressQuery.isFetching,
     createAddress: (payload) => createMutation.mutateAsync(payload),
     updateAddress: (addressId, payload) => updateMutation.mutateAsync({ addressId, payload }),
     deleteAddress: (addressId) => deleteMutation.mutateAsync(addressId),

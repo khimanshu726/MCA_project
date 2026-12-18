@@ -1,3 +1,5 @@
+import { boundedEditDistance } from "../../src/utils/productSearch.js";
+
 /**
  * Local words customers in Purnia actually type, mapped to the words our
  * product names use. "shadi card" found nothing while "wedding" found every
@@ -26,6 +28,34 @@ const SYNONYMS = [
   [/\b(packaging|box|carton)\b/, ["box", "packaging"]],
   [/\b(photo frame|frame)\b/, ["frame", "wall art"]],
 ];
+
+const wordsOf = (text) => String(text ?? "").toLowerCase().match(/[a-z]{3,}/g) ?? [];
+
+/**
+ * The query with misspelled words swapped for the closest word the catalogue
+ * uses ("calender" → "calendar"), or "" if nothing is close. `catalogTexts`
+ * are product names, categories and design types.
+ */
+export function correctSpelling(query, catalogTexts) {
+  const known = [...new Set(catalogTexts.flatMap(wordsOf))];
+  let changed = false;
+  const corrected = String(query ?? "")
+    .toLowerCase()
+    .replace(/[a-z]{4,}/g, (word) => {
+      if (known.includes(word)) return word;
+      const allowed = word.length >= 8 ? 2 : 1;
+      let best = { word, distance: allowed + 1 };
+      for (const candidate of known) {
+        // People rarely get the first letter wrong, and this keeps "pen" from becoming "hen".
+        if (candidate[0] !== word[0]) continue;
+        const distance = boundedEditDistance(word, candidate, allowed);
+        if (distance < best.distance) best = { word: candidate, distance };
+      }
+      if (best.word !== word) changed = true;
+      return best.word;
+    });
+  return changed ? corrected : "";
+}
 
 /** The query as typed plus any catalogue words it stands for, de-duplicated. */
 export function expandSearchTerms(query) {

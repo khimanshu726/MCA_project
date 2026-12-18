@@ -3,6 +3,7 @@ import { API_ASSET_BASE_URL, deleteOrder, fetchOrder, fetchOrders, refundOrder, 
 import { useAdminAuth } from "../context/AdminAuthContext";
 import ShipmentPanel from "../components/ShipmentPanel";
 import OrderLinePhoto from "../components/OrderLinePhoto";
+import { canUndoCash, isCashDue, orderMoney } from "../lib/orderMoney";
 import { rowKeyHandler, useStackedReveal } from "../lib/useStackedReveal";
 
 const statusOptions = [
@@ -167,10 +168,7 @@ function AdminOrdersPage() {
     [orders],
   );
 
-  const totalRevenue = useMemo(
-    () => orders.reduce((total, order) => total + (order.price || 0), 0),
-    [orders],
-  );
+  const money = useMemo(() => orderMoney(orders), [orders]);
 
   const handleStatusUpdate = async (nextStatus) => {
     if (!selectedOrder) {
@@ -198,6 +196,18 @@ function AdminOrdersPage() {
       setActionMessage(`Order moved to ${nextStatus}.`);
     } catch (updateError) {
       setActionMessage(updateError.message || "Unable to update the order.");
+    }
+  };
+
+  const handleCash = async (paymentStatus) => {
+    setActionMessage("");
+    try {
+      const { order } = await updateOrder(selectedOrder.id, { paymentStatus }, token);
+      setSelectedOrder(order);
+      setOrders((currentOrders) => currentOrders.map((row) => (row.id === order.id ? order : row)));
+      setActionMessage(paymentStatus === "Paid" ? `${formatMoney(order.price)} cash received.` : "Marked as not paid yet.");
+    } catch (updateError) {
+      setActionMessage(updateError.message || "Unable to update the payment.");
     }
   };
 
@@ -289,9 +299,12 @@ function AdminOrdersPage() {
             <p className="section-copy">Orders matching your current filters.</p>
           </article>
           <article className="summary-card">
-            <p className="eyebrow">Revenue</p>
-            <strong className="dashboard-metric">{formatMoney(totalRevenue)}</strong>
-            <p className="section-copy">Total booked value across visible orders.</p>
+            <p className="eyebrow">Money received</p>
+            <strong className="dashboard-metric">{formatMoney(money.received)}</strong>
+            <p className="section-copy">
+              Paid orders in this list, without cancelled or refunded ones. Cash still to collect:{" "}
+              {formatMoney(money.toCollect)}.
+            </p>
           </article>
         </div>
       </section>
@@ -527,6 +540,16 @@ function AdminOrdersPage() {
                       onClick={() => handleStatusUpdate(FORWARD_STATUS_STEPS[selectedOrder.orderStatus])}
                     >
                       Mark {statusLabel(FORWARD_STATUS_STEPS[selectedOrder.orderStatus])}
+                    </button>
+                  ) : null}
+                  {isCashDue(selectedOrder) ? (
+                    <button type="button" className="secondary-button" onClick={() => handleCash("Paid")}>
+                      Cash received: {formatMoney(selectedOrder.price)}
+                    </button>
+                  ) : null}
+                  {canUndoCash(selectedOrder) ? (
+                    <button type="button" className="secondary-button" onClick={() => handleCash("Pending")}>
+                      Undo cash received
                     </button>
                   ) : null}
                   {!TERMINAL_ORDER_STATUSES.includes(selectedOrder.orderStatus) ? (

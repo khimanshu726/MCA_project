@@ -455,8 +455,8 @@ describe("design files", () => {
     expect(designFiles[0].note).toBe("100 pcs");
     expect(uploadedFileURL).toMatch(/my_own\.png$/);
 
-    const files = [uploadedFileURL, ...designFiles.map((file) => file.url)].map((url) =>
-      path.resolve(process.cwd(), `.${url}`),
+    const files = [uploadedFileURL, ...designFiles.map((file) => file.url)].map((ref) =>
+      path.resolve(process.cwd(), "private-uploads", ref.replace("private:disk:", "")),
     );
     expect(new Set(files).size).toBe(4);
     for (const file of files) {

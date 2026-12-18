@@ -113,6 +113,9 @@ export function useAddressManager({ user, isAuthenticated, onMessage }) {
     return {
       mode: "authenticated",
       isLoading: server.isLoading,
+      isError: server.isError,
+      refetch: server.refetch,
+      isRefetching: server.isRefetching,
       isSaving: server.isSaving,
       savedAddresses: server.addresses,
       selectedAddressId,

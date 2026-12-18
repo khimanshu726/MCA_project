@@ -28,4 +28,6 @@ export const uploadOrderDesignFile = createLazyUploader({
   allowedTypes: ARTWORK_TYPES,
   typeLabel: "PDF, PNG, and JPG",
   maxBytes: 10 * 1024 * 1024,
+  // A customer's artwork opens only from the admin (services/privateFiles.js).
+  isPrivate: true,
 });

@@ -51,7 +51,9 @@ export function useDesigns() {
   return {
     designs: designsQuery.data?.items ?? [],
     isLoading: designsQuery.isLoading,
-    isError: designsQuery.isError,
+    isError: designsQuery.isError && !designsQuery.data,
+    refetch: designsQuery.refetch,
+    isRefetching: designsQuery.isFetching,
     isAuthenticated,
     token,
     saveDesign: saveMutation.mutateAsync,

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { createEnquiry } from "../controllers/enquiryController.js";
 import { uploadEnquirySampleFile } from "../middleware/enquiryUpload.js";
 import { rejectFileWhenStorageNotDurable } from "../config/uploadStorage.js";
+import { enquiryLimiter } from "../middleware/rateLimits.js";
 
 const router = Router();
 
@@ -12,6 +13,6 @@ const router = Router();
 // passes plain JSON bodies straight through, so callers without a file are
 // unaffected. rejectFileWhenStorageNotDurable refuses an upload we couldn't
 // store durably rather than accepting a file that will vanish on redeploy.
-router.post("/", uploadEnquirySampleFile, rejectFileWhenStorageNotDurable, createEnquiry);
+router.post("/", enquiryLimiter, uploadEnquirySampleFile, rejectFileWhenStorageNotDurable, createEnquiry);
 
 export default router;

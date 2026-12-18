@@ -1,8 +1,8 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
 import { authenticateCustomer } from "../middleware/authenticateCustomer.js";
 import { authenticateRequest } from "../middleware/authenticateRequest.js";
 import { authorizeRoles } from "../middleware/authorizeRoles.js";
+import { createLimiter } from "../middleware/rateLimits.js";
 import {
   getCurrentCustomerUser,
   getCurrentAuthUser,
@@ -18,45 +18,25 @@ import {
 
 const router = Router();
 
-// Per-IP limiters accumulate across a whole test file (all requests share
-// 127.0.0.1), which would 429 unrelated assertions. Skip them under test — the
-// store-level OTP rate limit (otpStore) is exercised directly instead.
-const skipInTest = () => process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
-
-const authLimiter = rateLimit({
+const authLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: skipInTest,
-  message: {
-    message: "Too many authentication attempts. Please try again shortly.",
-  },
+  message: "Too many authentication attempts. Please try again shortly.",
 });
 
-const otpLimiter = rateLimit({
+const otpLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   max: 5,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: skipInTest,
-  message: {
-    message: "Too many OTP requests. Please wait before trying again.",
-  },
+  message: "Too many OTP requests. Please wait before trying again.",
 });
 
 // Password reset is unauthenticated and sends email, so it's a spam / mailbox-
 // bombing vector — limit it tightly per IP. The generic response is preserved
 // (a 429 body still says nothing about whether the account exists).
-const passwordResetLimiter = rateLimit({
+const passwordResetLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   max: 5,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: skipInTest,
-  message: {
-    message: "Too many password reset requests. Please wait before trying again.",
-  },
+  message: "Too many password reset requests. Please wait before trying again.",
 });
 
 router.post("/login", authLimiter, loginUser);

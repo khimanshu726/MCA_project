@@ -15,6 +15,7 @@ import QuantitySelector from "../components/ui/QuantitySelector";
 import WishlistButton from "../components/ui/WishlistButton";
 import BulkPricingTable from "../components/BulkPricingTable";
 import MobileBuyBar from "../components/MobileBuyBar";
+import LoadError from "../components/ui/LoadError";
 import { useProduct } from "../hooks/useProduct";
 import { useProducts } from "../hooks/useProducts";
 import { useRecentlyViewed } from "../hooks/useRecentlyViewed";
@@ -133,7 +134,7 @@ function DetailSkeleton() {
 
 function ProductDetailPage() {
   const { productId } = useParams();
-  const { data: product, isLoading, isError } = useProduct(productId);
+  const { data: product, isLoading, error, refetch, isFetching } = useProduct(productId);
   const navigate = useNavigate();
   // A design in a collection suggests its sibling designs; anything else, its
   // category. (The collection is only attached while it's live.)
@@ -184,7 +185,15 @@ function ProductDetailPage() {
     return <DetailSkeleton />;
   }
 
-  if (isError || !product) {
+  if (!product && error && error.status !== 404) {
+    return (
+      <main className="page-stack">
+        <LoadError what="this product" onRetry={refetch} isRetrying={isFetching} />
+      </main>
+    );
+  }
+
+  if (!product) {
     return (
       <main className="page-stack">
         {/* Without this the page kept the generic site title and was indexable.

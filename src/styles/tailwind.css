@@ -13,13 +13,39 @@
 /* Explicit layer order. `studio-base` must sort BELOW `utilities` so a
    utility can still opt a control back into a border (colour swatches),
    exactly the relationship Tailwind's own preflight has with utilities. */
-@layer theme, studio-base, utilities;
+@layer theme, base, studio-base, utilities;
 
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 
 @source "../../index.html";
 @source "../**/*.{js,jsx}";
+
+/*
+ * The browser draws a bare <button> as a grey box with a 3D edge. Every button
+ * styled with utilities alone still showed some of it (the checkout steps,
+ * "Change", the quantity + and -). In the lowest layer, so utilities and all
+ * of styles.css win over it.
+ */
+@layer base {
+  button {
+    border: 0 solid;
+    background-color: transparent;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  /* Text boxes too: the quantity box only asks for side borders, and showed
+     the browser's grey line on top. */
+  :is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="range"], [type="file"]) {
+    border: 0 solid;
+  }
+}
 
 /*
  * Scoped preflight for the design studio.

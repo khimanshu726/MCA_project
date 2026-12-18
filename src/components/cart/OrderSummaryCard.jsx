@@ -105,6 +105,8 @@ function OrderSummaryCard({
   shippingAtCheckout = false,
 }) {
   const shownTotal = shippingAtCheckout ? pricing.total - pricing.shipping : pricing.total;
+  // `savings` counts free shipping, which isn't decided yet in the cart.
+  const shownSavings = shippingAtCheckout ? pricing.discount + pricing.couponDiscount : pricing.savings;
   return (
     <div className="rounded-2xl border border-ink-100 bg-white p-5 shadow-sm lg:sticky lg:top-24">
       <h2 className="font-display text-lg text-ink-900">Order summary</h2>
@@ -113,10 +115,15 @@ function OrderSummaryCard({
       </p>
 
       <div className="mt-4 space-y-2">
-        <SummaryRow label="Subtotal" value={currencyFormatter.format(pricing.subtotal)} />
+        {/* The subtotal already has this discount taken off. Listed below it, the
+            lines didn't add up to the total. */}
         {pricing.discount > 0 ? (
-          <SummaryRow label="Discount" value={`-${currencyFormatter.format(pricing.discount)}`} tone="success" />
+          <>
+            <SummaryRow label="MRP total" value={currencyFormatter.format(pricing.subtotal + pricing.discount)} />
+            <SummaryRow label="Discount" value={`-${currencyFormatter.format(pricing.discount)}`} tone="success" />
+          </>
         ) : null}
+        <SummaryRow label="Subtotal" value={currencyFormatter.format(pricing.subtotal)} />
         {pricing.couponDiscount > 0 ? (
           <SummaryRow
             label={`Coupon (${pricing.couponCode})`}
@@ -153,9 +160,9 @@ function OrderSummaryCard({
         <span className="font-display text-lg text-ink-900">{shippingAtCheckout ? "Total before shipping" : "Total"}</span>
         <span className="font-display text-2xl text-ink-900">{currencyFormatter.format(shownTotal)}</span>
       </div>
-      {pricing.savings > 0 ? (
+      {shownSavings > 0 ? (
         <p className="mt-1 text-right text-xs font-semibold text-success-600">
-          You&rsquo;re saving {currencyFormatter.format(pricing.savings)}
+          You&rsquo;re saving {currencyFormatter.format(shownSavings)}
         </p>
       ) : null}
 

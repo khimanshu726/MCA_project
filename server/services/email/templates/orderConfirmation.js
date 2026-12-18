@@ -12,6 +12,7 @@ import {
   resolveLineItems,
   sectionLabel,
   totalsBlock,
+  totalsRows,
 } from "./layout.js";
 
 /**
@@ -79,8 +80,7 @@ export const orderConfirmation = (order) => {
     "Items:",
     ...items.map((i) => `  - ${i.name} x${i.quantity} — ${formatMoney(i.totalPrice)}`),
     "",
-    order.subtotal ? `Subtotal: ${formatMoney(order.subtotal)}` : "",
-    order.discountTotal > 0 ? `Discount${order.couponCode ? ` (${order.couponCode})` : ""}: -${formatMoney(order.discountTotal)}` : "",
+    ...totalsRows(order).map(([label, value]) => `${label}: ${typeof value === "number" ? formatMoney(value) : value}`),
     `Total: ${formatMoney(order.price)}`,
     delivery ? `Estimated delivery: ${delivery}` : "",
     "",

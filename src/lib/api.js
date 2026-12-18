@@ -2,6 +2,9 @@ import { notifySessionEnded, requestFreshToken } from "../auth/authBridge";
 
 const resolveDefaultApiBaseUrl = () => "/api";
 const DEFAULT_REQUEST_TIMEOUT_MS = 12000;
+// Artwork of several MB takes a while on a phone connection. Giving up after
+// 12 seconds told the customer the order failed while the server saved it.
+const UPLOAD_TIMEOUT_MS = 180_000;
 
 const DEFAULT_API_BASE_URL = resolveDefaultApiBaseUrl();
 
@@ -28,12 +31,11 @@ const serializeRequestBody = (body) => {
   return JSON.stringify(body);
 };
 
-const buildBackendHint = () =>
-  API_BASE_URL.startsWith("http")
-    ? ` Make sure the backend is running on ${API_BASE_URL.replace(/\/api$/, "")}.`
-    : " Make sure the backend is running and reachable from this site.";
+// Customers see these, so they say what to do, not which server is down.
+const TOO_SLOW = "This is taking longer than usual. Please check your internet connection and try again.";
+const UNREACHABLE = "We couldn't reach the shop just now. Please check your internet connection and try again.";
 
-const sendRequest = async (path, { method, body, headers, token, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS }) => {
+const sendRequest = async (path, { method, body, headers, token, timeoutMs = body instanceof FormData ? UPLOAD_TIMEOUT_MS : DEFAULT_REQUEST_TIMEOUT_MS }) => {
   const controller = typeof AbortController === "function" ? new AbortController() : null;
   const timeoutId =
     controller && Number.isFinite(timeoutMs) && timeoutMs > 0
@@ -49,10 +51,10 @@ const sendRequest = async (path, { method, body, headers, token, timeoutMs = DEF
     });
   } catch (error) {
     if (error?.name === "AbortError") {
-      throw new Error(`The server took too long to respond.${buildBackendHint()}`);
+      throw new Error(TOO_SLOW);
     }
 
-    throw new Error(`Unable to reach the authentication server.${buildBackendHint()}`);
+    throw new Error(UNREACHABLE);
   } finally {
     if (timeoutId) {
       clearTimeout(timeoutId);
@@ -91,7 +93,7 @@ export const request = async (path, { method = "GET", body, headers, token, time
       notifySessionEnded(data?.code || "SESSION_INVALID");
     }
 
-    const error = new Error(data?.message || "Request failed.");
+    const error = new Error(data?.message || (response.status >= 500 ? UNREACHABLE : "Something went wrong. Please try again."));
     error.payload = data;
     error.status = response.status;
     throw error;

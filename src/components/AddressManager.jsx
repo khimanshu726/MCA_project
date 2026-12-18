@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import AddressForm from "./AddressForm";
 import AddressList from "./AddressList";
 import Button from "./ui/Button";
+import LoadError from "./ui/LoadError";
 import { useAddressManager } from "../hooks/useAddressManager";
 
 /**
@@ -70,13 +71,17 @@ function AddressManager({ user, isAuthenticated, onAddressChange, onOrderMessage
         </Button>
       </div>
 
-      <AddressList
-        addresses={manager.savedAddresses}
-        selectedAddressId={manager.selectedAddressId}
-        onSelect={manager.setSelectedAddressId}
-        onEdit={manager.openEditForm}
-        onDelete={manager.deleteAddress}
-      />
+      {manager.isError ? (
+        <LoadError what="your addresses" onRetry={manager.refetch} isRetrying={manager.isRefetching} />
+      ) : (
+        <AddressList
+          addresses={manager.savedAddresses}
+          selectedAddressId={manager.selectedAddressId}
+          onSelect={manager.setSelectedAddressId}
+          onEdit={manager.openEditForm}
+          onDelete={manager.deleteAddress}
+        />
+      )}
 
       {manager.isFormVisible ? (
         <AddressForm

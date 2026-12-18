@@ -25,6 +25,9 @@ export const isCloudinaryConfigured = () =>
     process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET,
   );
 
+/** Local folder for files the public /uploads route must not serve. */
+export const PRIVATE_DISK_DIR = "private-uploads";
+
 export const getUploadDriver = () => (isCloudinaryConfigured() ? "cloudinary" : "disk");
 
 /**
@@ -166,7 +169,8 @@ export const createCloudinaryStorage = (getParams) => ({
       return;
     }
     cloudinary.uploader
-      .destroy(file.filename)
+      // Cloudinary only finds a private file when told it is private.
+      .destroy(file.filename, ...(file.deliveryType === "private" ? [{ type: "private" }] : []))
       .then(() => callback(null))
       .catch(callback);
   },
@@ -179,9 +183,9 @@ const uniquePrefix = () => `${Date.now()}-${crypto.randomBytes(3).toString("hex"
 /**
  * Builds a multer instance for one upload purpose.
  *
- * `deliveryType: "private"` keeps the Cloudinary original off the public CDN
- * (only a signed, expiring download link opens it), and `diskDir` puts local
- * development files somewhere the /uploads static route doesn't serve.
+ * `isPrivate` keeps the Cloudinary original off the public CDN (only a signed,
+ * expiring download link opens it), and local development files out of the
+ * folder the /uploads static route serves.
  */
 export const createUploader = ({
   folder,
@@ -189,9 +193,10 @@ export const createUploader = ({
   allowedTypes,
   typeLabel,
   maxBytes = 10 * 1024 * 1024,
-  deliveryType = "upload",
-  diskDir = "uploads",
+  isPrivate = false,
 }) => {
+  const deliveryType = isPrivate ? "private" : "upload";
+  const diskDir = isPrivate ? PRIVATE_DISK_DIR : "uploads";
   const fileFilter = buildFileFilter(allowedTypes, typeLabel);
 
   if (isCloudinaryConfigured()) {

@@ -4,6 +4,7 @@ import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import EmptyState from "../components/ui/EmptyState";
+import LoadError from "../components/ui/LoadError";
 import ListSkeleton from "../components/ui/ListSkeleton";
 import PriceDisplay from "../components/ui/PriceDisplay";
 import ResponsiveImage from "../components/ResponsiveImage";
@@ -69,7 +70,7 @@ function WishlistItemCard({ item, onMoveToCart, onRemove }) {
 }
 
 function WishlistPage() {
-  const { items, isLoading, removeFromWishlist } = useWishlist();
+  const { items, isLoading, isError, refetch, isRefetching, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
   const { toast, pushToast, dismiss } = useToast();
 
@@ -97,6 +98,8 @@ function WishlistPage() {
 
         {isLoading ? (
           <ListSkeleton count={3} rowClassName="h-32" />
+        ) : isError ? (
+          <LoadError what="your wishlist" onRetry={refetch} isRetrying={isRefetching} />
         ) : items.length === 0 ? (
           <EmptyState
             icon={Heart}

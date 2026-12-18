@@ -37,11 +37,14 @@ export function useBuyNowSource() {
   const productId = !isExpired ? session?.productId : null;
   const quantity = !isExpired ? (session?.quantity ?? 0) : 0;
 
-  const { data: product, isLoading, isError } = useProduct(productId);
+  const { data: product, isLoading, error, refetch, isFetching } = useProduct(productId);
 
-  // A product deleted or archived mid-checkout. `isError` covers a 404;
+  // Couldn't ask the server. The product may be fine, so it isn't "missing".
+  const isError = Boolean(productId) && !product && Boolean(error) && error.status !== 404;
+
+  // A product deleted or archived mid-checkout. A 404 leaves no product;
   // a non-active status comes back as a normal 200 the query can't flag.
-  const isMissing = Boolean(productId) && !isLoading && (isError || !product || product.status !== "active");
+  const isMissing = Boolean(productId) && !isLoading && !isError && (!product || product.status !== "active");
   const isOutOfStock = !isMissing && isProductOutOfStock(product);
   const isLowStock = !isMissing && isProductLowStock(product);
 
@@ -205,6 +208,9 @@ export function useBuyNowSource() {
     pricing,
     itemCount: items.length,
     isLoading: Boolean(productId) && isLoading,
+    isError,
+    refetch,
+    isRefetching: isFetching,
     // Buy Now edge-case flags, surfaced for the checkout UI to act on.
     isMissing,
     isOutOfStock,

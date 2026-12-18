@@ -5,7 +5,8 @@ import { CSP_DIRECTIVES, permissionsPolicy } from "./config/securityHeaders.js";
 import { notFoundForMissingFiles, securityTxt } from "./middleware/staticGuards.js";
 import { startKeepAwake } from "./services/keepAwake.js";
 import { startOrderUpkeep } from "./services/paymentService.js";
-import rateLimit from "express-rate-limit";
+import { createLimiter } from "./middleware/rateLimits.js";
+import { openPrivateFile } from "./services/privateFiles.js";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import authRoutes from "./routes/authRoutes.js";
@@ -73,17 +74,11 @@ app.use(permissionsPolicy);
 // throttling real browsing. Auth/OTP keep their own tighter limiters. Skipped in
 // tests (shared 127.0.0.1 would 429 unrelated assertions) and never applied to
 // the Razorpay webhook (its retries must get through) or the health probe.
-const apiLimiter = rateLimit({
+const apiLimiter = createLimiter({
   windowMs: 60_000,
   max: 200,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: (req) =>
-    process.env.NODE_ENV === "test" ||
-    Boolean(process.env.VITEST) ||
-    req.path === "/health" ||
-    req.path.startsWith("/webhooks/"),
-  message: { message: "Too many requests. Please slow down and try again shortly." },
+  skip: (req) => req.path === "/health" || req.path.startsWith("/webhooks/"),
+  message: "Too many requests. Please slow down and try again shortly.",
 });
 
 const distPath = path.resolve(process.cwd(), "dist");
@@ -213,6 +208,8 @@ app.use("/api/products", productRoutes);
 app.use("/api/collections", collectionRoutes);
 app.use("/api/enquiries", enquiryRoutes);
 app.use("/api/customer-photos", customerPhotoRoutes);
+// Customers' artwork and samples, opened from a signed link that expires.
+app.get("/api/files/:ref", openPrivateFile);
 app.use("/api/cart", authenticateCustomer, cartRoutes);
 app.use("/api/wishlist", authenticateCustomer, wishlistRoutes);
 app.use("/api/addresses", authenticateCustomer, addressRoutes);

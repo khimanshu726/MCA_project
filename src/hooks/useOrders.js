@@ -17,6 +17,8 @@ export function useOrders() {
   return {
     orders: ordersQuery.data?.orders ?? [],
     isLoading: isAuthenticated ? ordersQuery.isLoading : false,
-    isError: ordersQuery.isError,
+    isError: ordersQuery.isError && !ordersQuery.data,
+    refetch: ordersQuery.refetch,
+    isRefetching: ordersQuery.isFetching,
   };
 }

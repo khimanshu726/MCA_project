@@ -1,34 +1,13 @@
-import cloudinary from "../config/cloudinary.js";
 import { Enquiry } from "../models/Enquiry.js";
 import { sendEnquiryNotification } from "../services/email/resendService.js";
-import { createUploadedFileUrl } from "../utils/orderHelpers.js";
+import { appConfig } from "../config.js";
+import { deleteStoredFile, EMAIL_LINK_TTL_SECONDS, signedFileUrl, storedFileRef } from "../services/privateFiles.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INSTITUTION_TYPES = ["school", "college", "university", "other"];
 const clip = (value, max) => String(value ?? "").trim().slice(0, max);
 const MAX_ITEMS = 20;
 const MAX_OPTIONS_PER_ITEM = 12;
-
-// Best-effort cleanup of a just-uploaded Cloudinary sample when the submission
-// is then rejected, so a bounced request doesn't leave an orphan asset. Mirrors
-// the order controller; no-ops for disk uploads (nothing to call) and never
-// throws.
-const extractPublicId = (url) => {
-  if (!url || !url.includes("/upload/")) return null;
-  const parts = url.split("/upload/")[1].split("/");
-  return parts.slice(1).join("/").replace(/\.[^/.]+$/, "");
-};
-
-const deleteSampleFile = async (file) => {
-  const url = file?.path;
-  if (!url || !/^https?:\/\//i.test(url)) return;
-  try {
-    const publicId = extractPublicId(url);
-    if (publicId) await cloudinary.uploader.destroy(publicId);
-  } catch (error) {
-    console.error("[enquiry] sample cleanup failed:", error?.message || error);
-  }
-};
 
 // The client sends `items` as a JSON string under multipart, or as a real array
 // under a plain JSON body. Parse tolerantly, then normalize each line: a product
@@ -83,7 +62,7 @@ export const createEnquiry = async (req, res, next) => {
 
     if (Object.keys(errors).length > 0) {
       // A rejected submission must not leave its just-uploaded sample orphaned.
-      await deleteSampleFile(req.file);
+      await deleteStoredFile(storedFileRef(req, req.file));
       return res.status(400).json({ message: "Please check the highlighted fields.", errors });
     }
 
@@ -95,13 +74,17 @@ export const createEnquiry = async (req, res, next) => {
       phone,
       requirements,
       items,
-      sampleUrl: createUploadedFileUrl(req, req.file),
+      sampleUrl: storedFileRef(req, req.file),
       sampleName: req.file ? clip(req.file.originalname, 260) : "",
       message,
     });
 
+    // The email carries a link that opens the private sample for 90 days.
+    const samplePath = signedFileUrl(enquiry.sampleUrl, { ttlSeconds: EMAIL_LINK_TTL_SECONDS });
+    const sampleUrl = samplePath ? new URL(samplePath, appConfig.storefrontUrl).href : "";
+
     // Never block the response on email delivery.
-    sendEnquiryNotification(enquiry).catch(() => {});
+    sendEnquiryNotification({ ...enquiry.toObject(), sampleUrl }).catch(() => {});
 
     return res.status(201).json({
       message: "Thanks — we've received your request and will be in touch shortly.",

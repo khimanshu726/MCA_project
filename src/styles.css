@@ -4983,13 +4983,14 @@ textarea {
   outline-offset: 3px;
 }
 
+/* On a product page it floated over Buy Now, on phones and computers alike.
+   Those pages have their own "Ask about this on WhatsApp" link. */
+.app-shell:has(.detail-whatsapp) .whatsapp-fab { display: none; }
+
 @media (max-width: 900px) {
-  /* A round button on phones, lifted above the product/cart buy bars. */
+  /* A round button on phones, lifted above the cart's buy bar. */
   .whatsapp-fab { padding: 0.8rem; }
   .whatsapp-fab-label { display: none; }
-  .app-shell:has(.mobile-buy-bar) .whatsapp-fab {
-    bottom: calc(5.5rem + env(safe-area-inset-bottom));
-  }
 }
 @media (max-width: 1023px) {
   /* The cart's checkout bar shows below 1024px. */
