@@ -38,3 +38,9 @@ dist-admin/
 frame-images-raw/
 elite-impressions-photo-frame-images/
 elite-impressions-photo-frame-images.zip
+
+# Old JSON data files from before MongoDB. They held account records, so they
+# must never be committed again. Nothing in the app reads them.
+server/data/users.json
+server/data/otps.json
+server/data/orders.json
