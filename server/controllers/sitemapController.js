@@ -1,5 +1,8 @@
 import { Product } from "../models/Product.js";
 import { Collection } from "../models/Collection.js";
+import { categoryPath, searchableCategories } from "../../src/config/seo.js";
+import { WEDDING_CARDS_PATH } from "../../src/config/weddingCardsPage.js";
+import { productPath } from "../../src/utils/productPath.js";
 
 // Canonical site origin for search. Defaults to the www host the shop wants to
 // rank; override with SITE_URL if the canonical domain ever changes.
@@ -9,7 +12,9 @@ const SITE_URL = (process.env.SITE_URL || "https://eliteimpressions.co.in").repl
 const STATIC_ROUTES = [
   { path: "/", priority: "1.0" },
   { path: "/products", priority: "0.9" },
+  { path: WEDDING_CARDS_PATH, priority: "0.9" },
   { path: "/institutions", priority: "0.8" },
+  ...searchableCategories.map((category) => ({ path: categoryPath(category), priority: "0.8" })),
   { path: "/customize", priority: "0.6" },
   { path: "/contact", priority: "0.6" },
   { path: "/about", priority: "0.5" },
@@ -48,7 +53,7 @@ export const getSitemap = async (_req, res) => {
         priority: "0.8",
       })),
       ...products.map((product) => ({
-        loc: `${SITE_URL}/products/${product.slug || product.id}`,
+        loc: `${SITE_URL}${productPath(product)}`,
         lastmod: product.updatedAt ? new Date(product.updatedAt).toISOString().slice(0, 10) : null,
         priority: "0.7",
       })),

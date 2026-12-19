@@ -29,6 +29,7 @@ export const STOREFRONT_STATIC_PATHS = [
   "/",
   "/products",
   "/institutions",
+  "/wedding-card-printing-purnia",
   "/about",
   "/contact",
   "/faq",

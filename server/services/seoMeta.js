@@ -1,4 +1,16 @@
 import { BUSINESS } from "../../src/config/business.js";
+import {
+  INSTITUTIONS_SEO,
+  categoryPath,
+  categorySeo,
+  isInCategory,
+  productSeo,
+  searchableCategories,
+} from "../../src/config/seo.js";
+import { WEDDING_CATEGORIES, weddingCardsPage } from "../../src/config/weddingCardsPage.js";
+import { categoryLabel } from "../../src/data.js";
+import { formatLeadTime } from "../../src/utils/leadTime.js";
+import { productPath } from "../../src/utils/productPath.js";
 
 /**
  * Server-side SEO metadata per route, mirroring src/components/Seo.jsx so a
@@ -56,7 +68,7 @@ const productJsonLd = (product) => ({
     "@type": "Offer",
     priceCurrency: "INR",
     price: product.price,
-    url: `${SITE_URL}/products/${product.id}`,
+    url: `${SITE_URL}${productPath(product)}`,
     availability:
       Number(product.stock) >= (product.minimumOrderQty || 1)
         ? "https://schema.org/InStock"
@@ -66,10 +78,6 @@ const productJsonLd = (product) => ({
 
 const withBrand = (title) => (title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} | Premium Print Shop`);
 
-/**
- * Resolve head metadata for a path. `category` is the ?category= value (products
- * page); `product` is the resolved product doc for /products/:id (or null).
- */
 // The shop's information pages (src/pages/info), for crawlers and link previews.
 const INFO_PAGES = {
   "/about": {
@@ -108,8 +116,127 @@ const INFO_PAGES = {
   },
 };
 
-export function resolveRouteMeta(pathname, category, product, collection = null) {
+const productLink = (product) => ({ href: productPath(product), label: product.name });
+
+const PAGE_LINKS = [
+  { href: weddingCardsPage.path, label: weddingCardsPage.title },
+  { href: "/institutions", label: "School and college printing" },
+  { href: "/products", label: "Shop all products" },
+  { href: "/about", label: "About us" },
+  { href: "/shipping", label: "Shipping and pickup" },
+  { href: "/faq", label: "Questions and answers" },
+  { href: "/contact", label: "Contact us" },
+];
+
+// What every page ends with: the categories, the main pages and the shop's
+// address, the same links the header and footer show once the app runs.
+const siteSections = () => [
+  {
+    heading: "What we print",
+    links: searchableCategories.map((name) => ({ href: categoryPath(name), label: categorySeo(name).title })),
+  },
+  {
+    heading: `Visit ${BUSINESS.legalName} in ${BUSINESS.address.locality}`,
+    paragraphs: [
+      `${BUSINESS.addressDisplay}. Open ${BUSINESS.hoursDisplay}. Call or WhatsApp ${BUSINESS.phoneDisplay}.`,
+    ],
+    links: PAGE_LINKS,
+  },
+];
+
+/** The page's own text and links, in the same words the app shows. */
+const pageSections = (pathname, { category, product, collection, catalog }) => {
+  if (product) {
+    const minimum = Number(product.minimumOrderQty) || 0;
+    const facts = [
+      minimum > 1 ? `Minimum order: ${minimum}` : "",
+      product.leadTime ? formatLeadTime(product.leadTime) : "",
+      ...(product.materials || []),
+    ].filter(Boolean);
+    const related = catalog
+      .filter((item) => item.id !== product.id)
+      .filter((item) =>
+        product.collectionId ? item.collectionId === product.collectionId : item.category === product.category,
+      )
+      .slice(0, 8);
+    return [
+      {
+        heading: "Size, finishes and options",
+        items: facts,
+        paragraphs: [
+          `Printed by ${BUSINESS.legalName} in ${BUSINESS.addressShort}, Bihar. Pick it up free from our shop or have it delivered anywhere in India.`,
+        ],
+      },
+      ...(product.category
+        ? [
+            {
+              heading: `More in ${categoryLabel(product.category)}`,
+              links: [
+                ...related.map(productLink),
+                { href: categoryPath(product.category), label: `All ${categoryLabel(product.category)}` },
+              ],
+            },
+          ]
+        : []),
+    ];
+  }
+
+  if (collection) {
+    return [{ heading: "Designs", links: catalog.filter((item) => item.collectionId === collection.id).map(productLink) }];
+  }
+
+  if (pathname === weddingCardsPage.path) {
+    return [
+      {
+        heading: "Wedding card designs",
+        links: catalog.filter((item) => WEDDING_CATEGORIES.includes(item.category)).map(productLink),
+      },
+      { heading: "How to order", items: weddingCardsPage.steps.map((step) => `${step.title}: ${step.text}`) },
+      ...weddingCardsPage.questions.map(({ q, a }) => ({ heading: q, paragraphs: [a] })),
+    ];
+  }
+
+  if (pathname === "/products") {
+    const listed = category && category !== "All" ? catalog.filter((item) => isInCategory(item, category)) : catalog;
+    return [{ heading: "Products", links: listed.map(productLink) }];
+  }
+
+  if (pathname === "/institutions") {
+    return [
+      {
+        heading: "Institutional supplies",
+        links: catalog.filter((item) => item.category === "Institutional Supplies").map(productLink),
+      },
+    ];
+  }
+
+  return [];
+};
+
+/**
+ * Resolve metadata for a path. `category` is the ?category= value (products
+ * page); `product` is the resolved product doc for /products/:id (or null);
+ * `catalog` is the light product list (seoCatalog.js) the page's links come from.
+ */
+export function resolveRouteMeta(pathname, category, product, collection = null, catalog = []) {
+  const meta = resolveHeadMeta(pathname, category, product, collection);
+  const sections = pageSections(pathname, { category, product, collection, catalog });
+  return { ...meta, sections: [...sections, ...siteSections()].filter((s) => s.links?.length || s.items?.length || s.paragraphs?.length) };
+}
+
+function resolveHeadMeta(pathname, category, product, collection) {
   const base = { image: DEFAULT_IMAGE, type: "website", jsonLd: [] };
+
+  if (pathname === weddingCardsPage.path) {
+    return {
+      ...base,
+      title: withBrand(weddingCardsPage.title),
+      heading: weddingCardsPage.heading,
+      description: weddingCardsPage.description,
+      intro: weddingCardsPage.intro,
+      canonical: `${SITE_URL}${weddingCardsPage.path}`,
+    };
+  }
 
   // Collection page (e.g. every wedding card design in one place)
   if (/^\/collections\/[^/]+$/.test(pathname) && collection) {
@@ -129,9 +256,12 @@ export function resolveRouteMeta(pathname, category, product, collection = null)
   if (productMatch && product) {
     return {
       ...base,
-      title: withBrand(product.name),
-      description: product.description || DEFAULT_DESCRIPTION,
-      canonical: `${SITE_URL}/products/${product.id}`,
+      title: withBrand(productSeo(product).title),
+      heading: product.name,
+      description: productSeo(product).description,
+      intro: product.description,
+      // The same address the sitemap, the shop's own links and the app use.
+      canonical: `${SITE_URL}${productSeo(product).path}`,
       image: product.images?.[0] || DEFAULT_IMAGE,
       type: "product",
       jsonLd: [productJsonLd(product)],
@@ -151,11 +281,13 @@ export function resolveRouteMeta(pathname, category, product, collection = null)
 
   if (pathname === "/products") {
     if (category && category !== "All") {
+      const seo = categorySeo(category);
       return {
         ...base,
-        title: withBrand(category),
-        description: `Shop custom ${category.toLowerCase()} at Elite Impressions — design online, order in bulk, and reorder fast.`,
-        canonical: `${SITE_URL}/products?category=${encodeURIComponent(category)}`,
+        title: withBrand(seo.title),
+        heading: seo.heading,
+        description: seo.description,
+        canonical: `${SITE_URL}${seo.path}`,
       };
     }
     return {
@@ -170,9 +302,8 @@ export function resolveRouteMeta(pathname, category, product, collection = null)
   if (pathname === "/institutions") {
     return {
       ...base,
-      title: withBrand("Institutional Print Supplies for Schools & Colleges"),
-      description:
-        "Bulk question papers, attendance & general registers, service books, and answer booklets — printed to institutional formats for schools, colleges, and universities. Buy online or request a bulk quote.",
+      title: withBrand(INSTITUTIONS_SEO.title),
+      description: INSTITUTIONS_SEO.description,
       canonical: `${SITE_URL}/institutions`,
     };
   }
@@ -228,11 +359,20 @@ const escapeHtml = (value) =>
     (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
   );
 
+const sectionHtml = ({ heading, paragraphs = [], items = [], links = [] }) =>
+  `<section><h2>${escapeHtml(heading)}</h2>` +
+  paragraphs.map((text) => `<p>${escapeHtml(text)}</p>`).join("") +
+  (items.length ? `<ul>${items.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ul>` : "") +
+  (links.length
+    ? `<ul>${links.map(({ href, label }) => `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`).join("")}</ul>`
+    : "") +
+  `</section>`;
+
 /**
  * Splice resolved metadata into an index.html template: replace the fallback
  * <title>, then insert description/canonical/robots/OG/Twitter/JSON-LD before
  * </head>, and put the page's heading and description inside #root so the
- * HTML carries content before any JavaScript runs (React replaces it when it
+ * HTML carries content and links before any JavaScript runs (React replaces it when it
  * starts). Every injected head tag is marked data-ssr: the app removes them at
  * start-up and renders its own (src/main.jsx), so they are never doubled or
  * left stale after navigating. Returns the new HTML string.
@@ -259,12 +399,16 @@ export function injectMeta(template, meta) {
   ].join("\n    ");
 
   // "Classic Visiting Card | Elite Impressions" → "Classic Visiting Card".
-  const heading = String(meta.title || "").split(" | ")[0] || SITE_NAME;
+  const heading = meta.heading || String(meta.title || "").split(" | ")[0] || SITE_NAME;
+  const sections = meta.sections || [];
   const shell =
-    `<main class="ssr-shell"><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(meta.description)}</p>` +
-    `<p><a href="/products">Shop all products</a> · <a href="/contact">Contact us</a></p></main>`;
+    `<main class="ssr-shell"><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(meta.intro || meta.description)}</p>` +
+    `<p><a href="/products">Shop all products</a> · <a href="/contact">Contact us</a></p>` +
+    (sections.length ? `<div class="ssr-more">${sections.map(sectionHtml).join("")}</div>` : "") +
+    `</main>`;
 
-  const titled = template.replace(/<title>[\s\S]*?<\/title>/i, `<title data-ssr>${escapeHtml(meta.title)}</title>`);
-  const withHead = titled.replace(/<\/head>/i, `    ${tags}\n  </head>`);
-  return withHead.replace(/<div id="root"><\/div>/i, `<div id="root">${shell}</div>`);
+  // Replaced through functions, so a "$" in a product's text stays a "$".
+  const titled = template.replace(/<title>[\s\S]*?<\/title>/i, () => `<title data-ssr>${escapeHtml(meta.title)}</title>`);
+  const withHead = titled.replace(/<\/head>/i, () => `    ${tags}\n  </head>`);
+  return withHead.replace(/<div id="root"><\/div>/i, () => `<div id="root">${shell}</div>`);
 }

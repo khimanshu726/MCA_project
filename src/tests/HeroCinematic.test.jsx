@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import HeroCinematic from "../components/HeroCinematic.jsx";
@@ -9,6 +9,11 @@ const renderHero = (props) =>
       <HeroCinematic {...props} />
     </MemoryRouter>,
   );
+
+const originalMatchMedia = window.matchMedia;
+afterEach(() => {
+  window.matchMedia = originalMatchMedia;
+});
 
 describe("HeroCinematic", () => {
   it("renders the headline and both CTAs pointing at the catalog and customizer", () => {
@@ -26,6 +31,14 @@ describe("HeroCinematic", () => {
     expect(container.querySelectorAll(".hero-mesh").length).toBeGreaterThan(0);
     // With no source, the heavy <video> layer must not be rendered at all.
     expect(screen.queryByTestId("hero-video")).not.toBeInTheDocument();
+  });
+
+  it("never mounts the video on a phone, so it isn't downloaded", () => {
+    window.matchMedia = vi.fn((query) => ({ matches: query.includes("max-width: 900px") }));
+    const { container } = renderHero({ media: { videoSrc: "/videos/hero.mp4", poster: "/poster.jpg" } });
+
+    expect(screen.queryByTestId("hero-video")).not.toBeInTheDocument();
+    expect(container.querySelector(".hero-poster")).toBeInTheDocument();
   });
 
   it("mounts the drop-in <video> (with poster + source) once a videoSrc is provided", () => {

@@ -5,6 +5,7 @@ import Seo from "../components/Seo";
 import ProductCard from "../components/ProductCard";
 import InputField from "../components/InputField";
 import { useProducts } from "../hooks/useProducts";
+import { INSTITUTIONS_SEO } from "../config/seo";
 import { createEnquiry } from "../api/enquiriesApi";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -343,11 +344,7 @@ function InstitutionsPage() {
 
   return (
     <main className="page-stack">
-      <Seo
-        title="Institutional Print Supplies for Schools & Colleges"
-        description="Bulk question papers, attendance & general registers, service books, and answer booklets — printed to institutional formats for schools, colleges, and universities. Buy online or request a bulk quote."
-        path="/institutions"
-      />
+      <Seo {...INSTITUTIONS_SEO} />
       {/* Intro */}
       <section className="hero-section">
         <div className="hero-copy">

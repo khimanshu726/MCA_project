@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getProductById } from "../services/productStore.js";
+import { getSeoCatalog } from "../services/seoCatalog.js";
 import { injectMeta, notFoundRouteMeta, resolveRouteMeta } from "../services/seoMeta.js";
+import { normalizeStorefrontPath } from "../utils/spaRoutes.js";
 
 /**
  * Server-side prerender of every page's head and a little content. The
@@ -65,7 +67,14 @@ export const createBotPrerender = (distPath) => async (req, res, next) => {
     const meta =
       status === 404
         ? notFoundRouteMeta(req.path)
-        : resolveRouteMeta(req.path, req.query.category || null, product, collection);
+        : resolveRouteMeta(
+            normalizeStorefrontPath(req.path),
+            // ?category=a&category=b arrives as a list; the page uses one.
+            [req.query.category].flat()[0]?.toString() || null,
+            product,
+            collection,
+            await getSeoCatalog(),
+          );
     res.status(status);
     res.set("Content-Type", "text/html; charset=utf-8");
     // Bots may cache a few minutes; browsers revalidate so a deploy shows

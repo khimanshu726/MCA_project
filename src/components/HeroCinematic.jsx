@@ -1,6 +1,15 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { heroMedia as defaultHeroMedia } from "../data";
 import { BUSINESS } from "../config/business";
+
+// Same conditions as the CSS that hides the video (styles.css). Hiding alone
+// still downloaded the whole 2.4 MB clip on every phone, so there it isn't
+// mounted at all; nor when the visitor has asked their browser to save data.
+const STILL_ONLY = "(max-width: 900px), (prefers-reduced-motion: reduce)";
+const wantsStillPhoto = () =>
+  typeof window !== "undefined" &&
+  (Boolean(window.matchMedia?.(STILL_ONLY)?.matches) || Boolean(window.navigator?.connection?.saveData));
 
 /**
  * Full-bleed cinematic hero. Ships with an on-brand animated gradient backdrop
@@ -14,12 +23,14 @@ import { BUSINESS } from "../config/business";
  * video path is testable without touching global config.
  */
 function HeroCinematic({ media = defaultHeroMedia }) {
-  const videoSrc = media?.videoSrc || "";
+  // Decided once: turning a phone sideways shouldn't start a download.
+  const [stillOnly] = useState(wantsStillPhoto);
+  const videoSrc = stillOnly ? "" : media?.videoSrc || "";
   const poster = media?.poster || "";
   const posterSmall = media?.posterSmall || poster;
 
   return (
-    <section className="hero-cinematic" aria-label="Premium print shop">
+    <section className={`hero-cinematic${stillOnly ? " is-still" : ""}`} aria-label="Premium print shop">
       <div className="hero-cinematic-bg" aria-hidden="true">
         <span className="hero-mesh hero-mesh-1" />
         <span className="hero-mesh hero-mesh-2" />

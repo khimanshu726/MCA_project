@@ -29,6 +29,7 @@ import {
 } from "../utils/productAvailability";
 import { getUnitPrice } from "../utils/tierPricing";
 import { formatLeadTime } from "../utils/leadTime";
+import { productSeo } from "../config/seo";
 import { productPath } from "../utils/productPath";
 import { categoryFamily, categoryLabel, parentCategory } from "../data";
 import { getTemplateForProduct, isCustomizableProduct } from "../customizer/templates";
@@ -251,9 +252,7 @@ function ProductDetailPage() {
   return (
     <main className="page-stack">
       <Seo
-        title={product.name}
-        description={product.description}
-        path={productPath(product)}
+        {...productSeo(product)}
         image={product.images?.[0]}
         type="product"
         jsonLd={productJsonLd}
@@ -415,6 +414,10 @@ function ProductDetailPage() {
           {/* The reading comes after the purchase, so the buy buttons sit on
               the first screen beside the photo. */}
           <p className="section-copy detail-description">{product.description}</p>
+          <p className="section-copy detail-printed-in">
+            Printed by {BUSINESS.legalName} in {BUSINESS.addressShort}, Bihar. Pick it up free from our shop or have it
+            delivered anywhere in India.
+          </p>
 
           {product.materials?.length || printSpecs(product).length ? (
             <div className="detail-specs">

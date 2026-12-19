@@ -53,6 +53,13 @@ describe("GET /sitemap.xml", () => {
     }
   });
 
+  it("lists the wedding card page and every category page", async () => {
+    const res = await request(app).get("/sitemap.xml").expect(200);
+    expect(res.text).toContain("https://eliteimpressions.co.in/wedding-card-printing-purnia</loc>");
+    expect(res.text).toContain("https://eliteimpressions.co.in/products?category=Visiting%20Cards</loc>");
+    expect(res.text).toContain("https://eliteimpressions.co.in/products?category=Labels%20%26%20Packaging</loc>");
+  });
+
   it("includes a URL for each active product but excludes drafts", async () => {
     await seedProduct({ id: "live-card", status: "active" });
     await seedProduct({ id: "hidden-card", status: "draft" });
