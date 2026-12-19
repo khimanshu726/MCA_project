@@ -4,6 +4,7 @@ import Seo from "../components/Seo";
 import ProductCard from "../components/ProductCard";
 import CollectionCard from "../components/CollectionCard";
 import { useProducts } from "../hooks/useProducts";
+import { categorySeo } from "../config/seo";
 import { useCollections } from "../hooks/useCollections";
 import { designTypeCounts } from "./CollectionPage";
 import { categoryFamily, categoryInfo, categoryLabel, categoryMenu, occasionListing, parentCategory } from "../data";
@@ -124,9 +125,9 @@ function ProductsPage() {
         />
       ) : category && category !== "All" ? (
         <Seo
-          title={label}
-          description={`Shop custom ${label.toLowerCase()} at Elite Impressions — design online, order in bulk, and reorder fast.`}
-          path={`/products?category=${encodeURIComponent(category)}`}
+          title={categorySeo(category).title}
+          description={categorySeo(category).description}
+          path={categorySeo(category).path}
         />
       ) : (
         <Seo

@@ -675,6 +675,11 @@ html { scroll-padding-top: calc(var(--header-h, 120px) + 12px); }
 /* The page heading and description the server puts in the HTML before the
    app loads (server/services/seoMeta.js injectMeta). */
 .ssr-shell { max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem; color: var(--ink-700); }
+/* The rest of the page's text and links, below the first screen: it is there
+   to read if the app is slow or JavaScript is off, without flashing past on
+   every load. */
+.ssr-more { margin-top: 70vh; }
+.ssr-more h2 { font-family: var(--font-display); font-size: 1.3rem; margin: 1.5rem 0 0.5rem; color: var(--ink-950); }
 .ssr-shell h1 { font-family: var(--font-display); font-size: 2rem; margin: 0 0 0.75rem; color: var(--ink-950); }
 
 /* The phone menu's Help links; hidden on wider screens. */
@@ -1058,6 +1063,7 @@ html { scroll-padding-top: calc(var(--header-h, 120px) + 12px); }
   .hero-cinematic .hero-poster { display: block; }
 }
 /* The still hero photo: shown only where the video isn't (see above). */
+.hero-cinematic.is-still .hero-poster { display: block; }
 .hero-poster {
   display: none;
   position: absolute;
@@ -5027,6 +5033,7 @@ textarea {
 .info-page-updated { margin: 0.5rem 0 0; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-500); }
 .info-page-body { color: var(--ink-700); font-size: 1rem; line-height: 1.7; }
 .info-page-body h2 { margin: 1.9rem 0 0.5rem; font-family: var(--font-display); font-size: 1.3rem; color: var(--heading); scroll-margin-top: calc(var(--header-h, 9.25rem) + 1rem); }
+.info-page-body h3 { margin: 1.2rem 0 0.3rem; font-size: 1.05rem; color: var(--heading); }
 .info-page-body p { margin: 0 0 0.75rem; max-width: 68ch; }
 .info-page-body ul { margin: 0 0 0.75rem; padding-left: 1.2rem; display: grid; gap: 0.35rem; max-width: 68ch; }
 .info-page-body a:not(.primary-button):not(.secondary-button):not(.ghost-button):not(.contact-card) { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }

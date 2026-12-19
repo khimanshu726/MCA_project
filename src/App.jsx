@@ -13,6 +13,7 @@ import HomePage from "./pages/HomePage";
 import InstitutionsPage from "./pages/InstitutionsPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import ProductsPage from "./pages/ProductsPage";
+import WeddingCardsPage from "./pages/WeddingCardsPage";
 import CollectionPage from "./pages/CollectionPage";
 import OrderSuccessPage from "./pages/OrderSuccessPage";
 import PaymentFailedPage from "./pages/PaymentFailedPage";
@@ -68,6 +69,7 @@ function App() {
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/:productId" element={<ProductDetailPage />} />
           <Route path="/collections/:slug" element={<CollectionPage />} />
+          <Route path="/wedding-card-printing-purnia" element={<WeddingCardsPage />} />
           <Route path="/institutions" element={<InstitutionsPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />

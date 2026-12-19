@@ -3,6 +3,7 @@ import { Clock, Mail, MapPin, MessageCircle, Phone, Star } from "lucide-react";
 import { getConfiguredSocialLinks } from "../config/socialLinks";
 import { BUSINESS, whatsappUrl } from "../config/business";
 import { categoryMenu } from "../data";
+import { WEDDING_CARDS_PATH } from "../config/weddingCardsPage";
 
 /**
  * Brand glyphs for the social row, drawn inline.
@@ -73,6 +74,7 @@ const footerLinks = [
         const item = categoryMenu.find((entry) => entry.category === category);
         return { label: item.label, to: `/products?category=${encodeURIComponent(item.category)}` };
       }),
+      { label: "Wedding card printing in Purnia", to: WEDDING_CARDS_PATH },
     ],
   },
   {

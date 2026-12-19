@@ -172,7 +172,7 @@ describe("storefront HTML responses", () => {
       .get("/products/classic-card")
       .set("User-Agent", "Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile Safari/537.36");
     expect(res.statusCode).toBe(200);
-    expect(res.text).toContain("<title data-ssr>Classic Visiting Card | Elite Impressions</title>");
+    expect(res.text).toContain("<title data-ssr>Classic Visiting Card in Purnia | Elite Impressions</title>");
     expect(res.text).toContain('<main class="ssr-shell"><h1>Classic Visiting Card</h1>');
     // Browsers revalidate (a new deploy names new script files); bots may cache.
     expect(res.headers["cache-control"]).toBe("no-cache");
@@ -181,7 +181,7 @@ describe("storefront HTML responses", () => {
   it("still gives crawlers the product's own metadata with 200 for a real product", async () => {
     const res = await request(app).get("/products/classic-card").set("User-Agent", "Googlebot/2.1");
     expect(res.statusCode).toBe(200);
-    expect(res.text).toContain("<title data-ssr>Classic Visiting Card | Elite Impressions</title>");
+    expect(res.text).toContain("<title data-ssr>Classic Visiting Card in Purnia | Elite Impressions</title>");
     expect(res.text).toContain('<meta name="robots" content="index, follow" data-ssr />');
   });
 });
